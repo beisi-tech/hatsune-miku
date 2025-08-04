@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.TagInfoMapper">
+
+    <select id="pageList" resultType="com.karson.common.response.TagResponse">
+        select temp.id,
+               name,
+               num,
+               createdAt,
+               MAX(IF(temp.statType = '0501', temp.statNum, 0)) as tagGreat,
+               MAX(IF(temp.statType = '0502', temp.statNum, 0)) as tagLess
+        from (select ati.id,
+                     ati.name,
+                     ati.num,
+                     ati.createdAt,
+                     ats.stat_type as statType,
+                     ats.stat_num  as statNum
+              from ar_tag_info ati
+                       left join ar_tag_stat ats
+                                 on ati.id = ats.tag_id) temp
+        group by temp.id
+    </select>
+</mapper>

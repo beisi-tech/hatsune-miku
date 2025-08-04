@@ -1,0 +1,25 @@
+package com.karson.common.response;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.util.Date;
+@Data
+public class TagResponse {
+    @Schema(description="主键，标签的唯一标识符")
+    private Integer id;
+    @Schema(description="标签名称（字符串，必填）")
+    private String name;
+    @Schema(description="该标签含有内容数")
+    private Integer num;
+    @Schema(description="标签创建时间戳")
+    private Date createdat;
+    @Schema(description="标签最后更新时间戳")
+    private Date updatedat;
+    @Schema(description = "点赞量")
+    private Integer tagGreat;
+    @Schema(description = "点踩量")
+    private Integer tagLess;
+}
