@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.SystemRoleMapper">
+
+
+    <sql id="Base_Column_List">
+        id,role_name,rules,level,status,createdAt,
+        updatedAt
+    </sql>
+    <select id="getRoles" resultType="java.lang.String">
+        select arm.menu_id
+            from ar_system_role asr
+            left join ar_system_role_menu arm on asr.id = arm.rid
+        where asr.id = #{roleId}
+    </select>
+    <select id="getRoleList" resultType="com.karson.common.model.SystemRole">
+        select id,role_name,description,status,createdAt
+        from ar_system_role
+    </select>
+</mapper>

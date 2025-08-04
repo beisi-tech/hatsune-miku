@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.SystemMenuMapper">
+    <resultMap id="MenusMap" type="com.karson.common.response.MenusResponse" autoMapping="true">
+         <id property="id" column="menu_id"/>
+        <association property="meta" javaType="com.karson.common.model.SystemMeta" autoMapping="true">
+            <id property="id" column="meta_id"/>
+        </association>
+    </resultMap>
+
+    <select id="findAllCatalogue" resultMap="MenusMap">
+        select asm.id  AS menu_id,
+               pid,
+               name,
+               path,
+               component,
+               sort,
+               asm.perms,
+               createdAt,
+               asme.id AS meta_id,
+               menu_id,
+               title,
+               icon,
+               show_badge,
+               show_text_badge,
+               is_hide,
+               is_hide_tab,
+               is_full_page,
+               link,
+               is_iframe,
+               keep_alive,
+               fixed_tab,
+               menu_type,
+               active_path
+        from ar_system_menu asm
+                 join ar_system_meta asme
+                      on asm.id = asme.menu_id
+        where asme.menu_type != 'A' and is_delte = 0
+        order by asm.sort desc
+    </select>
+    <select id="findAllMenuList" resultMap="MenusMap">
+        select asm.id  AS menu_id,
+               pid,
+               name,
+               path,
+               component,
+               sort,
+               asm.perms,
+               createdAt,
+               asme.id AS meta_id,
+               menu_id,
+               title,
+               icon,
+               show_badge,
+               show_text_badge,
+               is_hide,
+               is_hide_tab,
+               is_full_page,
+               link,
+               is_iframe,
+               keep_alive,
+               fixed_tab,
+               menu_type,
+               active_path
+        from ar_system_menu asm
+                 join ar_system_meta asme
+                      on asm.id = asme.menu_id
+        where is_delte = 0
+        order by asm.sort desc
+    </select>
+    <select id="findAllChildListByPid" resultMap="MenusMap">
+        select asm.id  AS menu_id,
+               pid,
+               name,
+               path,
+               component,
+               sort,
+               asm.perms,
+               createdAt,
+               asme.id AS meta_id,
+               menu_id,
+               title,
+               icon,
+               show_badge,
+               show_text_badge,
+               is_hide,
+               is_hide_tab,
+               is_full_page,
+               link,
+               is_iframe,
+               keep_alive,
+               fixed_tab,
+               menu_type,
+               active_path
+        from ar_system_menu asm
+                 join ar_system_meta asme
+                      on asm.id = asme.menu_id
+        where is_delte = 0
+        and asm.pid = #{pid}
+        order by asm.sort desc
+    </select>
+</mapper>

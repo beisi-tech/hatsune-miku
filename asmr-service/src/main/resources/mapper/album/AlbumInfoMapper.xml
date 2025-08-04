@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.AlbumInfoMapper">
+    <select id="getPageList" resultType="com.karson.common.response.AlbumResponse">
+        select temp.id,
+        temp.author_id,
+        temp.album_title,
+        temp.rj_code,
+        temp.cover_url,
+        temp.createdAt,
+        MAX(IF(temp.statType = '0401', temp.statNum, 0)) as views
+        from (select aai.id,
+        aai.author_id,
+        aai.album_title,
+        aai.rj_code,
+        aai.cover_url,
+        aai.createdAt,
+        aas.stat_num as statNum,
+        aas.stat_type as statType
+        from ar_album_info aai
+        left join ar_album_stat aas
+        on aai.id = aas.album_id) temp
+        <where>
+            <if test="albumSearchRequest.keyword != null">
+                (
+                temp.album_title LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
+                OR temp.rj_code LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
+                )
+            </if>
+            <if test="albumSearchRequest.authorId != null">
+                temp.author_id = #{albumSearchRequest.authorId}
+            </if>
+        </where>
+        group by temp.id
+
+    </select>
+</mapper>

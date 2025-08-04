@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.UserMapper">
+
+    <select id="pageList" resultType="com.karson.common.response.UserResponse">
+        SELECT
+        uid,
+        account,
+        pwd,
+        real_name AS realName,
+        birthday,
+        card_id AS cardId,
+        mark,
+        nickname,
+        avatar,
+        phone,
+        add_ip AS addIp,
+        last_ip AS lastIp,
+        status,
+        user_type AS loginType,
+        updatedAt
+        createdAt,
+        last_login_time AS lastLoginTime
+        from ar_user
+        <where>
+            <if test="request.keywords != null and request.keywords != ''">
+                (
+                nickname LIKE CONCAT('%', #{request.keywords}, '%')
+                OR real_name LIKE CONCAT('%', #{request.keywords}, '%')
+                OR uid = #{request.keywords}
+                )
+            </if>
+
+            <if test="request.labelId != null and request.labelId != ''">
+                AND tag_id = #{request.labelId}
+            </if>
+
+            <if test="request.userType != null and request.userType != ''">
+                AND login_type = #{request.userType}
+            </if>
+
+            <if test="request.phone != null and request.phone != ''">
+                AND phone = #{request.phone}
+            </if>
+
+            <if test="request.status != null">
+                AND status = #{request.status}
+            </if>
+        </where>
+    </select>
+</mapper>

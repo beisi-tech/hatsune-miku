@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.AuthorMapper">
+
+    <select id="getPageList" resultType="com.karson.common.response.AuthorResponse">
+        select id, name, bio, work_count,avatar
+            from ar_author
+    </select>
+</mapper>
