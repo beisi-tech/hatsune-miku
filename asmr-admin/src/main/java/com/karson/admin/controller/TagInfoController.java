@@ -1,23 +1,24 @@
 package com.karson.admin.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.karson.common.exception.AsmrException;
-import com.karson.common.exception.ExceptionCodeEnum;
-import com.karson.common.model.SystemRole;
+import com.karson.common.model.ArAlbumTag;
 import com.karson.common.model.TagInfo;
 import com.karson.common.request.PageParamRequest;
 import com.karson.common.request.TagRequest;
 import com.karson.common.response.CommonResult;
 import com.karson.common.response.TagResponse;
+import com.karson.service.service.AlbumTagsService;
 import com.karson.service.service.TagInfoService;
+import com.karson.service.service.TagStatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.apache.ibatis.annotations.Delete;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,6 +29,10 @@ import java.util.List;
 public class TagInfoController {
     @Autowired
     private TagInfoService tagInfoService;
+    @Autowired
+    private TagStatService tagStatService;
+    @Autowired
+    private AlbumTagsService albumTagsService;
 
     @Operation(summary = "分页列表")
     @GetMapping("/list")
@@ -60,9 +65,14 @@ public class TagInfoController {
     }
     @Operation(summary = "删除标签")
     @DeleteMapping("/delete/{id}")
+    @Transactional(rollbackFor = Exception.class)
     public CommonResult<Void> delete (@PathVariable Integer id) {
         boolean flag = tagInfoService.removeById(id);
-        return flag ? CommonResult.success() : CommonResult.failed();
+        boolean tagState = tagStatService.removeById(id);
+        LambdaQueryWrapper<ArAlbumTag> arAlbumTagQueryWrapper = new LambdaQueryWrapper<>();
+        arAlbumTagQueryWrapper.eq(ArAlbumTag::getTagId, id);
+        boolean albumTag = albumTagsService.remove(arAlbumTagQueryWrapper);
+        return flag && tagState && albumTag ? CommonResult.success("删除成功") : CommonResult.failed("删除失败");
     }
     @Operation(summary = "获取标签列表")
     @GetMapping("/getTagList")
@@ -70,5 +80,11 @@ public class TagInfoController {
         List<TagInfo> list = tagInfoService.list();
         return CommonResult.success(list);
     }
-
+    @Operation(summary = "根据标签id查找标签信息")
+    @GetMapping("/getTagById/{id}")
+    public CommonResult<TagInfo> getTagList(@PathVariable Integer id) {
+        if (id != null && id < 0) return CommonResult.failed("获取失败");
+        TagInfo tagInfo = tagInfoService.getById(id);
+        return CommonResult.success(tagInfo);
+    }
 }

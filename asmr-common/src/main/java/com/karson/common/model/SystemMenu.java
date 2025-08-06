@@ -33,7 +33,7 @@ public class SystemMenu {
     @JsonIgnore
     private Boolean isDelte;
     @Schema(description="创建时间")
-    private Date createdat;
+    private Date createdAt;
     @Schema(description="更新时间")
-    private Date updatedat;
+    private Date updatedAt;
 }

@@ -2,6 +2,7 @@ package com.karson.admin.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.karson.common.model.AlbumInfo;
 import com.karson.common.request.AlbumRequest;
 import com.karson.common.request.AlbumSearchRequest;
 import com.karson.common.request.PageParamRequest;
@@ -32,9 +33,15 @@ public class AlbumInfoController {
     }
     @Operation(summary = "专辑新增")
     @PostMapping("/add")
-    public CommonResult add(@RequestBody AlbumRequest albumRequest) {
+    public CommonResult<String> add(@RequestBody AlbumRequest albumRequest) {
         albumInfoService.saveAlbumInfo(albumRequest);
         return CommonResult.success();
+    }
+    @Operation(summary = "根据Id获取专辑")
+    @GetMapping("/getAlbumInfoById")
+    public CommonResult<AlbumInfo> getAlbumInfoById(@RequestParam Integer albumId) {
+        AlbumInfo albumInfo = albumInfoService.getById(albumId);
+        return albumInfo == null ? CommonResult.failed("获取失败") : CommonResult.success(albumInfo);
     }
 
 }

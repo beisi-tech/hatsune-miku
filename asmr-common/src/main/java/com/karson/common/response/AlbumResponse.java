@@ -1,5 +1,6 @@
 package com.karson.common.response;
 
+import com.karson.common.enums.AgeRating;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -14,10 +15,18 @@ public class AlbumResponse {
     private String albumTitle;
     @Schema(description="RJ号")
     private String rjCode;
+    @Schema(description="年龄分级")
+    private AgeRating ageRating;
     @Schema(description="专辑封面原图，尺寸不固定，最大尺寸为960*960（像素）")
     private String coverUrl;
     @Schema(description = "浏览量")
     private Integer views;
+    @Schema(description = "订阅量")
+    private Integer subscribes;
+    @Schema(description = "购买量")
+    private Integer buys;
+    @Schema(description = "评论数")
+    private Integer comments;
     @Schema(description = "创建日期")
-    private Date createdat;
+    private Date createdAt;
 }

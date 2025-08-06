@@ -8,13 +8,13 @@
         select temp.id,
                name,
                num,
-               createdAt,
+               created_at,
                MAX(IF(temp.statType = '0501', temp.statNum, 0)) as tagGreat,
                MAX(IF(temp.statType = '0502', temp.statNum, 0)) as tagLess
         from (select ati.id,
                      ati.name,
                      ati.num,
-                     ati.createdAt,
+                     ati.created_at,
                      ats.stat_type as statType,
                      ats.stat_num  as statNum
               from ar_tag_info ati

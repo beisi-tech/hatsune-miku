@@ -18,11 +18,11 @@ public class BaseEntity implements Serializable {
     private Integer id;
 
     @TableField("createdAt")
-    private Date createdat;
+    private Date createdAt;
 
     @JsonIgnore
     @TableField("updatedAt")
-    private Date updatedat;
+    private Date updatedAt;
 
     @JsonIgnore
     //@TableLogic

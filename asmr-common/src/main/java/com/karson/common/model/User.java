@@ -41,9 +41,9 @@ public class User {
     @Schema(description="用户类型")
     private String userType;
     @Schema(description="创建时间")
-    private Date createdat;
+    private Date createdAt;
     @Schema(description="更新时间")
-    private Date updatedat;
+    private Date updatedAt;
     @Schema(description="最后一次登录时间")
     private Date lastLoginTime;
     @Schema(description="清除时间")

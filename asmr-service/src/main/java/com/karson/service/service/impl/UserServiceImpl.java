@@ -54,7 +54,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         user.setPhone(phone);
         user.setNickname("游客"+ AsmrUtil.randomCount(1111,9999));
         Date nowDate = DateUtil.nowDateTime();
-        user.setCreatedat(nowDate);
+        user.setCreatedAt(nowDate);
         user.setLastLoginTime(nowDate);
         user.setStatus(true);
         String ip = AsmrUtil.getClientIp(request);

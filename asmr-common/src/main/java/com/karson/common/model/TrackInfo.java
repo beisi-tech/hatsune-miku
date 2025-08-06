@@ -36,7 +36,7 @@ public class TrackInfo {
     @Schema(description="声音状态 0501-审核通过 0502-审核不通过")
     private String status;
     @Schema(description="创建时间")
-    private Date createdat;
+    private Date createdAt;
     @Schema(description="")
-    private Date updatedat;
+    private Date updatedAt;
 }

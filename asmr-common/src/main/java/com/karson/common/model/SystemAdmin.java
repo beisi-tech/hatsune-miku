@@ -29,9 +29,9 @@ public class SystemAdmin {
     @Schema(description="后台管理员最后一次登录ip")
     private String lastIp;
     @Schema(description="后台管理员最后一次登录时间")
-    private Date updatedat;
+    private Date updatedAt;
     @Schema(description="后台管理员添加时间")
-    private Date createdat;
+    private Date createdAt;
     @Schema(description="登录次数")
     private Integer loginCount;
     @Schema(description="后台管理员状态 1有效0无效")

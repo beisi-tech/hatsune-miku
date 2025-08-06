@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.karson.common.constants.Constants;
+import com.karson.common.exception.AsmrException;
 import com.karson.common.model.*;
 import com.karson.common.request.AlbumRequest;
 import com.karson.common.request.AlbumSearchRequest;
@@ -37,6 +38,13 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     private TagInfoService tagInfoService;
     @Autowired
     private AuthorService authorService;
+    @Autowired
+    private AlbumAuthorService albumAuthorService;
+    @Autowired
+    private TagStatService tagStatService;
+    @Autowired
+    private CirclesInfoService circlesInfoService;
+
     @Override
     public IPage<AlbumResponse> pageList(IPage<AlbumResponse> albumResponseIPage, AlbumSearchRequest albumSearchRequest) {
         return  albumInfoMapper.getPageList(albumResponseIPage,albumSearchRequest);
@@ -47,20 +55,33 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     public void saveAlbumInfo(AlbumRequest albumRequest) {
         AlbumInfo albumInfo = BeanUtil.copyProperties(albumRequest, AlbumInfo.class);
         List<Integer> authorId = albumRequest.getAuthorId();
+        CirclesInfo circlesInfo = circlesInfoService.getById(albumRequest.getCircleId());
+        if (circlesInfo == null) {
+            throw new AsmrException("ID参数非法");
+        }
+        circlesInfo.setWorkCount(circlesInfo.getWorkCount()+1);
+        circlesInfoService.updateById(circlesInfo);
+        super.save(albumInfo);
+        // 保存作品和作者的关联信息
+        List<AlbumAuthor> albumAuthors = new ArrayList<>();
         for (Integer id : authorId) {
             Author author = authorService.getById(id);
             LambdaUpdateWrapper<Author> authorUpdateWrapper = new LambdaUpdateWrapper<>();
             authorUpdateWrapper.set(Author::getWorkCount, author.getWorkCount()+1);
             authorUpdateWrapper.eq(Author::getId, id);
             authorService.update(authorUpdateWrapper);
+            AlbumAuthor albumAuthor = new AlbumAuthor();
+            albumAuthor.setAuthorId(id);
+            albumAuthor.setAlbumId(albumInfo.getId());
+            albumAuthors.add(albumAuthor);
         }
-        String authorIds = AsmrUtil.arrayToStringNoBrackets(authorId);
-        albumInfo.setAuthorId(authorIds);
-        super.save(albumInfo);
+        albumAuthorService.saveBatch(albumAuthors);
+        //标签作品关联信息
         List<Integer> tags = albumRequest.getTags();
         String tagsList = AsmrUtil.arrayToStringNoBrackets(tags);
         String[] tagList = tagsList.trim().split(",");
         List<ArAlbumTag> saveList = new ArrayList<>();
+        List<TagStat> tagStatList = new ArrayList<>();
         for (String tagId : tagList) {
             Integer tagIdInteger = Integer.parseInt(tagId.trim());
             TagInfo tagInfo = tagInfoService.getById(tagIdInteger);
@@ -73,11 +94,17 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
             tag.setTagId(tagIdInteger);
             tag.setStatus(Constants.TAG_NORMAL); // 这里默认保存持久化状态
             saveList.add(tag);
+            TagStat tagStat = new TagStat();
+            tagStat.setTagId(tagIdInteger);
+            tagStat.setAlbumId(albumInfo.getId());
+            tagStatList.add(tagStat);
         }
         albumTagsService.saveBatch(saveList);
         // 初始化专辑基础信息（播放量，订阅量等）
         List<AlbumStat> albumStats = buildAlbumStats(albumInfo.getId());
         albumStatService.saveBatch(albumStats);
+        List<TagStat> tagStats = tagStatService.saveTagStat(tagStatList);
+        tagStatService.saveBatch(tagStats);
     }
     public List<AlbumStat> buildAlbumStats(Integer id){
         List<AlbumStat> albumStats = new ArrayList<>(4);

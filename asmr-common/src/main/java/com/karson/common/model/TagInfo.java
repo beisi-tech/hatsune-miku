@@ -6,6 +6,7 @@ import java.util.Date;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.karson.common.enums.TagType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -20,7 +21,7 @@ public class TagInfo {
     @Schema(description="该标签含有内容数")
     private Integer num;
     @Schema(description="标签创建时间戳")
-    private Date createdat;
+    private Date createdAt;
     @Schema(description="标签最后更新时间戳")
-    private Date updatedat;
+    private Date updatedAt;
 }

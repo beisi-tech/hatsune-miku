@@ -3,6 +3,7 @@ package com.karson.common.request;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.karson.common.enums.AgeRating;
 import com.karson.common.model.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -31,6 +32,14 @@ public class AlbumRequest extends BaseEntity {
      */
     private String rjCode;
 
+    /**
+     * 社群Id
+     */
+    private Integer circleId;
+    /**
+     * 年龄分级
+     */
+    private AgeRating ageRating;
     /**
      * 专辑封面原图，尺寸不固定，最大尺寸为960*960（像素）
      */

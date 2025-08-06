@@ -4,36 +4,36 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.karson.service.dao.AlbumInfoMapper">
     <select id="getPageList" resultType="com.karson.common.response.AlbumResponse">
-        select temp.id,
-        temp.author_id,
-        temp.album_title,
-        temp.rj_code,
-        temp.cover_url,
-        temp.createdAt,
-        MAX(IF(temp.statType = '0401', temp.statNum, 0)) as views
-        from (select aai.id,
-        aai.author_id,
+        SELECT
+        aai.id,
         aai.album_title,
+        aaa.author_id,
+        aai.age_rating,
         aai.rj_code,
         aai.cover_url,
-        aai.createdAt,
-        aas.stat_num as statNum,
-        aas.stat_type as statType
-        from ar_album_info aai
-        left join ar_album_stat aas
-        on aai.id = aas.album_id) temp
+        aai.created_at,
+        MAX(IF(aas.stat_type = '0401', aas.stat_num, 0)) AS views,
+        MAX(IF(aas.stat_type = '0402', aas.stat_num, 0)) AS subscribes,
+        MAX(IF(aas.stat_type = '0403', aas.stat_num, 0)) AS buys,
+        MAX(IF(aas.stat_type = '0404', aas.stat_num, 0)) AS comments
+        FROM
+        ar_album_info aai
+        LEFT JOIN
+        ar_album_stat aas ON aai.id = aas.album_id
+        LEFT JOIN
+        ar_album_author aaa ON aaa.album_id = aai.id
         <where>
             <if test="albumSearchRequest.keyword != null">
                 (
-                temp.album_title LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
-                OR temp.rj_code LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
+                aai.album_title LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
+                OR aai.rj_code LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
                 )
             </if>
             <if test="albumSearchRequest.authorId != null">
-                temp.author_id = #{albumSearchRequest.authorId}
+                aaa.author_id = #{albumSearchRequest.authorId}
             </if>
         </where>
-        group by temp.id
-
+        GROUP BY
+        aai.id, aaa.author_id
     </select>
 </mapper>

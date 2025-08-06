@@ -11,4 +11,5 @@ public interface TagInfoService  extends IService<TagInfo> {
     IPage<TagResponse> pageList(IPage<TagResponse> tagInfoIPage);
 
     boolean update(Integer id, TagRequest request);
+
 }
