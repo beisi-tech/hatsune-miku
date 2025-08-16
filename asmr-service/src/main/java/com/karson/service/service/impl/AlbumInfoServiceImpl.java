@@ -106,6 +106,12 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         List<TagStat> tagStats = tagStatService.saveTagStat(tagStatList);
         tagStatService.saveBatch(tagStats);
     }
+
+    @Override
+    public AlbumResponse getAlbumInfoById(Integer albumId) {
+        return albumInfoMapper.getAlbumInfoById(albumId);
+    }
+
     public List<AlbumStat> buildAlbumStats(Integer id){
         List<AlbumStat> albumStats = new ArrayList<>(4);
         initStat(id,albumStats,Constants.PLAY_NUM_ALBUM);

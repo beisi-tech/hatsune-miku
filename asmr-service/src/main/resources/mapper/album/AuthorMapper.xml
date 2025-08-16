@@ -8,4 +8,9 @@
         select id, name, bio, work_count,avatar
             from ar_author
     </select>
+    <select id="getAuthorById" resultType="com.karson.common.vo.AuthorTempVo">
+        select id, name
+            from ar_author
+        where id = #{authorId}
+    </select>
 </mapper>

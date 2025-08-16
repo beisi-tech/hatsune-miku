@@ -15,6 +15,8 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 public interface AlbumInfoMapper extends BaseMapper<AlbumInfo> {
 
     IPage<AlbumResponse> getPageList(IPage<AlbumResponse> albumResponseIPage, AlbumSearchRequest albumSearchRequest);
+
+    AlbumResponse getAlbumInfoById(Integer albumId);
 }
 
 

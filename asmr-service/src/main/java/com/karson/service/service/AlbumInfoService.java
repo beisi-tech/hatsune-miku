@@ -17,4 +17,6 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
     IPage<AlbumResponse> pageList(IPage<AlbumResponse> albumResponseIPage, AlbumSearchRequest albumSearchRequest);
 
     void saveAlbumInfo(AlbumRequest albumInfo);
+
+    AlbumResponse getAlbumInfoById(Integer albumId);
 }

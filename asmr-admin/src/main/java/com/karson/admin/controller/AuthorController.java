@@ -4,11 +4,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.karson.common.model.AlbumAuthor;
 import com.karson.common.model.Author;
 import com.karson.common.request.AuthorUpdateRequest;
 import com.karson.common.request.PageParamRequest;
 import com.karson.common.response.AuthorResponse;
 import com.karson.common.response.CommonResult;
+import com.karson.common.vo.AuthorTempVo;
+import com.karson.service.dao.AuthorMapper;
+import com.karson.service.service.AlbumAuthorService;
 import com.karson.service.service.AuthorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/author")
@@ -28,6 +33,10 @@ public class AuthorController {
 
     @Autowired
     private AuthorService authorService;
+    @Autowired
+    private AlbumAuthorService albumAuthorService;
+    @Autowired
+    private AuthorMapper authorMapper;
 
     @Operation(summary = "分页列表")
     @GetMapping("/list")
@@ -76,4 +85,15 @@ public class AuthorController {
         Author author = authorService.getById(id);
         return CommonResult.success(author);
     }
+    @Operation(summary = "根据作品Id查询作者")
+    @GetMapping("/getAuthorByAlbumId/{id}")
+    public CommonResult<List<AuthorTempVo>> getAuthorByAlbumId(@PathVariable Integer id) {
+        if (null == id || id <= 0) return CommonResult.validateFailed("id不合法");
+        LambdaQueryWrapper<AlbumAuthor> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(AlbumAuthor::getAlbumId,id);
+        List<AlbumAuthor> albumAuthorList = albumAuthorService.list(wrapper);
+        List<AuthorTempVo> list = albumAuthorList.stream().map(albumAuthor -> authorMapper.getAuthorById(albumAuthor.getAuthorId())).toList();
+        return CommonResult.success(list);
+    }
+
 }

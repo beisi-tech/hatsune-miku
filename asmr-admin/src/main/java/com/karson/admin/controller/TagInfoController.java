@@ -5,12 +5,14 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.karson.common.exception.AsmrException;
+import com.karson.common.model.AlbumAuthor;
 import com.karson.common.model.ArAlbumTag;
 import com.karson.common.model.TagInfo;
 import com.karson.common.request.PageParamRequest;
 import com.karson.common.request.TagRequest;
 import com.karson.common.response.CommonResult;
 import com.karson.common.response.TagResponse;
+import com.karson.service.dao.TagInfoMapper;
 import com.karson.service.service.AlbumTagsService;
 import com.karson.service.service.TagInfoService;
 import com.karson.service.service.TagStatService;
@@ -33,6 +35,8 @@ public class TagInfoController {
     private TagStatService tagStatService;
     @Autowired
     private AlbumTagsService albumTagsService;
+    @Autowired
+    private TagInfoMapper tagInfoMapper;
 
     @Operation(summary = "分页列表")
     @GetMapping("/list")
@@ -86,5 +90,11 @@ public class TagInfoController {
         if (id != null && id < 0) return CommonResult.failed("获取失败");
         TagInfo tagInfo = tagInfoService.getById(id);
         return CommonResult.success(tagInfo);
+    }
+    @GetMapping("/getTagByAlbumId/{id}")
+    public CommonResult<List<TagResponse>> getTagByAlbumId(@PathVariable Integer id) {
+        if (id != null && id < 0) return CommonResult.failed("获取失败");
+        List<TagResponse> tagResponseList = tagInfoMapper.getTagByAlbumId(id);
+        return CommonResult.success(tagResponseList);
     }
 }

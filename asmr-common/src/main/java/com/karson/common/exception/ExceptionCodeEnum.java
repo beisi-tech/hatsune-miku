@@ -3,7 +3,7 @@ package com.karson.common.exception;
 public enum ExceptionCodeEnum implements ExceptionHandler{
     // 数据操作错误定义
     SUCCESS(200, "操作成功"),
-    FAILED(500, "操作失败"),
+    FAILED(400, "操作失败"),
     PRAM_NOT_MATCH(400, "参数不正确"),
     VALIDATE_FAILED(400, "参数检验失败"),
     UNAUTHORIZED(401, "未登录或token过期，请登录！"),

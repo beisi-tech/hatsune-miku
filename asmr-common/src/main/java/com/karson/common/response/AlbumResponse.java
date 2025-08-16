@@ -17,6 +17,8 @@ public class AlbumResponse {
     private String rjCode;
     @Schema(description="年龄分级")
     private AgeRating ageRating;
+    @Schema(description="年龄分级")
+    private String circleName;
     @Schema(description="专辑封面原图，尺寸不固定，最大尺寸为960*960（像素）")
     private String coverUrl;
     @Schema(description = "浏览量")

@@ -38,10 +38,10 @@ public class AlbumInfoController {
         return CommonResult.success();
     }
     @Operation(summary = "根据Id获取专辑")
-    @GetMapping("/getAlbumInfoById")
-    public CommonResult<AlbumInfo> getAlbumInfoById(@RequestParam Integer albumId) {
-        AlbumInfo albumInfo = albumInfoService.getById(albumId);
-        return albumInfo == null ? CommonResult.failed("获取失败") : CommonResult.success(albumInfo);
+    @GetMapping("/getAlbumById/{id}")
+    public CommonResult<AlbumResponse> getAlbumInfoById(@PathVariable("id") Integer albumId) {
+        AlbumResponse albumResponse = albumInfoService.getAlbumInfoById(albumId);
+        return albumResponse == null ? CommonResult.failed("获取失败") : CommonResult.success(albumResponse);
     }
 
 }

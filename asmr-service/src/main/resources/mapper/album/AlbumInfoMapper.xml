@@ -36,4 +36,30 @@
         GROUP BY
         aai.id, aaa.author_id
     </select>
+    <select id="getAlbumInfoById" resultType="com.karson.common.response.AlbumResponse">
+                    SELECT
+                    aai.id,
+                    aai.album_title,
+                    aaa.author_id,
+                    aai.age_rating,
+                    aai.rj_code,
+                    aci.circle_name,
+                    aai.cover_url,
+                    aai.created_at,
+                    MAX(IF(aas.stat_type = '0401', aas.stat_num, 0)) AS views,
+                    MAX(IF(aas.stat_type = '0402', aas.stat_num, 0)) AS subscribes,
+                    MAX(IF(aas.stat_type = '0403', aas.stat_num, 0)) AS buys,
+                    MAX(IF(aas.stat_type = '0404', aas.stat_num, 0)) AS comments
+                FROM
+                    ar_album_info aai
+                        LEFT JOIN
+                    ar_album_stat aas ON aai.id = aas.album_id
+                        LEFT JOIN
+                    ar_album_author aaa ON aaa.album_id = aai.id
+                        LEFT JOIN
+                    ar_circles_info aci ON aai.circle_id = aci.id
+                where aai.id = #{albumId}
+                GROUP BY
+                    aai.id, aaa.author_id
+    </select>
 </mapper>
