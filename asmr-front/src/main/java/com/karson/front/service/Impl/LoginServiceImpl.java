@@ -2,9 +2,13 @@ package com.karson.front.service.Impl;
 
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.RandomUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.karson.common.constants.SmsConstants;
 import com.karson.common.exception.AsmrException;
+import com.karson.common.exception.ExceptionCodeEnum;
 import com.karson.common.model.User;
 import com.karson.common.request.LoginMobileRequest;
 import com.karson.common.request.LoginRequest;
@@ -12,6 +16,7 @@ import com.karson.common.response.LoginResponse;
 import com.karson.common.util.AsmrUtil;
 import com.karson.common.util.DateUtil;
 import com.karson.common.util.SercretUtil;
+import com.karson.common.vo.UserVo;
 import com.karson.front.service.LoginService;
 import com.karson.front.service.SmsService;
 import com.karson.service.service.UserService;
@@ -24,6 +29,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
+import java.util.Random;
+
 @Slf4j
 @Service
 public class LoginServiceImpl implements LoginService {
@@ -35,7 +42,9 @@ public class LoginServiceImpl implements LoginService {
     private StringRedisTemplate redisTemplate;
     @Override
     public LoginResponse login(LoginRequest loginRequest) {
-        User user =  userService.getByPhone(loginRequest.getPhone());
+        LambdaQueryWrapper<User> userQueryWrapper = new LambdaQueryWrapper<>();
+        userQueryWrapper.eq(User::getAccount, loginRequest.getAccount());
+        User user = userService.getOne(userQueryWrapper);
         if (ObjectUtil.isNull(user)) {
             throw new AsmrException("账号未注册");
         }
@@ -43,7 +52,7 @@ public class LoginServiceImpl implements LoginService {
             throw new  AsmrException("账号被封禁了");
         }
         // 校验密码
-        String password = SercretUtil.encryptPassword(loginRequest.getPassword(), loginRequest.getPhone());
+        String password = SercretUtil.encryptPassword(loginRequest.getPwd(), loginRequest.getAccount());
         if (!user.getPwd().equals(password)) {
             throw new AsmrException("密码错误");
         }
@@ -88,6 +97,30 @@ public class LoginServiceImpl implements LoginService {
         loginResponse.setNikeName(user.getNickname());
         loginResponse.setPhone(user.getPhone());
         return loginResponse;
+    }
+
+    @Override
+    public Boolean register(LoginRequest loginRequest, HttpServletRequest request) {
+        LambdaQueryWrapper<User> userQueryWrapper = new LambdaQueryWrapper<>();
+        userQueryWrapper.eq(User::getAccount, loginRequest.getAccount());
+        long count = userService.count(userQueryWrapper);
+        if (count > 0) {
+            throw new AsmrException("账号已存在");
+        }
+        String password = SercretUtil.encryptPassword(loginRequest.getPwd(), loginRequest.getAccount());
+        User user = new User();
+        user.setAccount(loginRequest.getAccount());
+        user.setPwd(password);
+        user.setNickname("游客"+ RandomUtil.randomNumbers(4));
+        user.setStatus(false);
+        return userService.save(user);
+    }
+
+    @Override
+    public UserVo getUserInfo() {
+        Object loginId = StpUtil.getLoginId();
+        User user = userService.getOne(new LambdaQueryWrapper<User>().eq(User::getUid, loginId));
+        return BeanUtil.copyProperties(user, UserVo.class);
     }
 
     private void checkValidateCode( String phone, String code) {

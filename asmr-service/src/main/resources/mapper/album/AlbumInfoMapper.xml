@@ -3,38 +3,126 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.karson.service.dao.AlbumInfoMapper">
-    <select id="getPageList" resultType="com.karson.common.response.AlbumResponse">
+    <resultMap id="AlbumResponseMap" type="com.karson.common.response.AlbumResponse">
+        <id property="id" column="id"/>
+        <result property="albumTitle" column="album_title"/>
+        <result property="rjCode" column="rj_code"/>
+        <result property="ageRating" column="age_rating"/>
+        <result property="coverUrl" column="cover_url"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="views" column="views"/>
+        <result property="subscribes" column="subscribes"/>
+        <result property="buys" column="buys"/>
+        <result property="comments" column="comments"/>
+
+        <!-- 一对一：社群 -->
+        <association property="circleVo" column="circle_Id"
+                     javaType="com.karson.common.vo.CircleVo"
+                     select="com.karson.service.dao.CirclesInfoMapper.getCircleName"/>
+
+        <!-- 一对多：作者 -->
+        <collection property="authorId" column="id"
+                    ofType="com.karson.common.response.AuthorResponse"
+                    select="com.karson.service.dao.AuthorMapper.getAuthorsByAlbumId"/>
+
+        <!-- 一对多：标签 -->
+        <collection property="tags" column="id"
+                    ofType="com.karson.common.response.TagResponse"
+                    select="com.karson.service.dao.TagInfoMapper.getTagByAlbumId"/>
+    </resultMap>
+    <select id="getPageList" resultMap="AlbumResponseMap">
         SELECT
         aai.id,
         aai.album_title,
-        aaa.author_id,
-        aai.age_rating,
         aai.rj_code,
+        aai.age_rating,
         aai.cover_url,
         aai.created_at,
+        aai.circle_id,
         MAX(IF(aas.stat_type = '0401', aas.stat_num, 0)) AS views,
         MAX(IF(aas.stat_type = '0402', aas.stat_num, 0)) AS subscribes,
         MAX(IF(aas.stat_type = '0403', aas.stat_num, 0)) AS buys,
         MAX(IF(aas.stat_type = '0404', aas.stat_num, 0)) AS comments
-        FROM
-        ar_album_info aai
-        LEFT JOIN
-        ar_album_stat aas ON aai.id = aas.album_id
-        LEFT JOIN
-        ar_album_author aaa ON aaa.album_id = aai.id
+        FROM ar_album_info aai
+        LEFT JOIN ar_album_stat aas ON aai.id = aas.album_id
         <where>
-            <if test="albumSearchRequest.keyword != null">
-                (
+            <if test="albumSearchRequest.keyword != null and albumSearchRequest.keyword != ''">
+                AND (
                 aai.album_title LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
-                OR aai.rj_code LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
+                OR aai.rj_code   LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
                 )
             </if>
-            <if test="albumSearchRequest.authorId != null">
-                aaa.author_id = #{albumSearchRequest.authorId}
+            <!-- 年龄分级 -->
+            <if test="albumSearchRequest.ageRating != null">
+                AND a.age_rating = #{ageRating}
+            </if>
+
+            <!-- 排除作者 -->
+            <if test="albumSearchRequest.excludeAuthorIds != null and albumSearchRequest.excludeAuthorIds.size > 0">
+                AND NOT EXISTS (
+                SELECT 1
+                FROM ar_album_author aa2
+                WHERE aa2.album_id = aai.id
+                AND aa2.author_id IN
+                <foreach collection="albumSearchRequest.excludeAuthorIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+                )
+            </if>
+
+            <!-- 作者列表（并集匹配：任意一个命中即可） -->
+            <if test="albumSearchRequest.includeAuthorIds != null and albumSearchRequest.includeAuthorIds.size > 0">
+                AND EXISTS (
+                SELECT 1
+                FROM ar_album_author aaa
+                WHERE aaa.album_id = aai.id
+                AND aaa.author_id IN
+                <foreach collection="albumSearchRequest.includeAuthorIds" item="aid" open="(" separator="," close=")">
+                    #{aid}
+                </foreach>
+                )
+            </if>
+
+            <!-- 标签列表（并集匹配：任意一个命中即可） -->
+            <if test="albumSearchRequest.includeTagIds != null and albumSearchRequest.includeTagIds.size > 0">
+                AND EXISTS (
+                SELECT 1
+                FROM ar_album_tags ati
+                WHERE ati.album_id = aai.id
+                AND ati.tag_id IN
+                <foreach collection="albumSearchRequest.includeTagIds" item="tid" open="(" separator="," close=")">
+                    #{tid}
+                </foreach>
+                )
+            </if>
+
+            <!-- 排除标签 -->
+            <if test="albumSearchRequest.excludeTagIds != null and albumSearchRequest.excludeTagIds.size > 0">
+                AND NOT EXISTS (
+                SELECT 1
+                FROM ar_album_tags at2
+                WHERE at2.album_id = aai.id
+                AND at2.tag_id IN
+                <foreach collection="albumSearchRequest.excludeTagIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+                )
+
+            </if>
+            <if test="albumSearchRequest.excludeCircleIds != null and albumSearchRequest.excludeCircleIds.size > 0">
+                AND aai.circle_id NOT IN
+                <foreach collection="albumSearchRequest.excludeCircleIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="albumSearchRequest.includeCircleIds != null and albumSearchRequest.includeCircleIds.size > 0">
+                AND aai.circle_id IN
+                <foreach collection="albumSearchRequest.includeCircleIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
             </if>
         </where>
-        GROUP BY
-        aai.id, aaa.author_id
+        GROUP BY aai.id
     </select>
     <select id="getAlbumInfoById" resultType="com.karson.common.response.AlbumResponse">
                     SELECT

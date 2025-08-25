@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -42,6 +43,11 @@ public class StorageConfigServiceImpl extends ServiceImpl<StorageConfigMapper, S
             }
         }
         return config;
+    }
+
+    @Override
+    public List<StorageConfig> getAllStorageConfigs() {
+        return list();
     }
 
     @Transactional

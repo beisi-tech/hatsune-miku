@@ -1,8 +1,12 @@
 package com.karson.common.util;
 
+import com.karson.common.model.StorageConfig;
+import com.karson.common.response.CommonResult;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -19,6 +23,18 @@ public class AsmrUtil {
      */
     public static Integer randomCount(Integer start, Integer end){
         return (int)(Math.random()*(end - start +1) + start);
+    }
+    /**
+     * 从请求中获取存储类型（示例：从请求头获取）
+     * @param request HTTP 请求对象
+     * @return 存储类型（"MINIO" 或 "LOCAL"）
+     */
+    public static String getStorageTypeFromRequest(HttpServletRequest request) {
+        String storageType = request.getHeader("Storage-Type");
+        if (storageType == null || storageType.trim().isEmpty()) {
+            storageType = StorageConfig.LOCAL; // 默认值
+        }
+        return storageType;
     }
 
     public static String getClientIp(HttpServletRequest request){
@@ -42,6 +58,17 @@ public class AsmrUtil {
         }
 
         return "";
+    }
+    public static boolean fileValid(MultipartFile file,Integer fileType) throws IOException {
+        if (file == null || file.getBytes().length == 0) {
+            return false;
+        }
+        String filename = file.getOriginalFilename();
+        if (fileType != null) {
+            String fileTypeExists = FileTypeUtil.isFileTypeExists(fileType, filename);
+            return fileTypeExists == null;
+        }
+        return true;
     }
 
     /**

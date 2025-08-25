@@ -1,8 +1,7 @@
 package com.karson.service.service;
 
-import com.karson.common.model.UploadFile;
+import com.karson.common.model.TrackInfo;
 import com.karson.common.request.FileRequest;
-import com.karson.service.TrackInfo;
 
 import java.io.IOException;
 import java.util.List;

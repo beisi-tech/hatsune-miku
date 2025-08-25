@@ -2,6 +2,8 @@ package com.karson.service.service;
 
 import com.karson.common.model.StorageConfig;
 
+import java.util.List;
+
 public interface IStorageConfigService {
 
     /**
@@ -9,6 +11,10 @@ public interface IStorageConfigService {
      */
     StorageConfig getStorageConfigByType(String type);
 
+    /**
+     *  获取所有存储配置
+     */
+    List<StorageConfig> getAllStorageConfigs();
     /**
      * 更新存储配置
      */

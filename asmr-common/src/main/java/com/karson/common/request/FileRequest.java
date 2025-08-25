@@ -8,6 +8,7 @@ public class FileRequest {
     private Long fileSize;
     private String fileType;
     private String fileUrl;
+    private String fileId;
 
 }
 

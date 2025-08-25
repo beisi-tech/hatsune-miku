@@ -51,8 +51,6 @@ public class GlobalExceptionHandler {
     public CommonResult bindException(HttpMediaTypeNotSupportedException e){
         return CommonResult.failed(ExceptionCodeEnum.PRAM_NOT_MATCH,Objects.requireNonNull(e.getMessage()));
     }
-
-
     //声明要捕获的异常
     @ResponseStatus(HttpStatus.OK)
     @ExceptionHandler(Exception.class)

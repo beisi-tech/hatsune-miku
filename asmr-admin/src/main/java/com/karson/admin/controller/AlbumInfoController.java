@@ -1,20 +1,32 @@
 package com.karson.admin.controller;
 
+import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.karson.common.model.AlbumInfo;
+import com.karson.common.model.ArAlbumTag;
 import com.karson.common.request.AlbumRequest;
 import com.karson.common.request.AlbumSearchRequest;
 import com.karson.common.request.PageParamRequest;
 import com.karson.common.response.AlbumResponse;
 import com.karson.common.response.CommonResult;
+import com.karson.common.vo.AlbumFromVo;
+import com.karson.service.dao.AlbumAuthorMapper;
+import com.karson.service.dao.AlbumTagsMapper;
+import com.karson.service.service.AlbumAuthorService;
 import com.karson.service.service.AlbumInfoService;
+import com.karson.service.service.AlbumTagsService;
+import com.karson.service.service.TagInfoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Collections;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/album")
@@ -23,7 +35,10 @@ public class AlbumInfoController {
 
     @Autowired
     private AlbumInfoService albumInfoService;
-
+    @Autowired
+    private AlbumAuthorMapper albumAuthorMapper;
+    @Autowired
+    private AlbumTagsMapper albumTagsMapper;
     @Operation(summary = "分页列表")
     @GetMapping("/list")
     public CommonResult<IPage<AlbumResponse>> getList(@ModelAttribute @ParameterObject PageParamRequest pageParamRequest, @ModelAttribute @Validated @ParameterObject AlbumSearchRequest albumSearchRequest) {
@@ -42,6 +57,17 @@ public class AlbumInfoController {
     public CommonResult<AlbumResponse> getAlbumInfoById(@PathVariable("id") Integer albumId) {
         AlbumResponse albumResponse = albumInfoService.getAlbumInfoById(albumId);
         return albumResponse == null ? CommonResult.failed("获取失败") : CommonResult.success(albumResponse);
+    }
+    @Operation(summary = "表单回显")
+    @GetMapping("/getAlbumFrom/{id}")
+    public CommonResult<AlbumFromVo> getAlbumFrom(@PathVariable("id") Integer albumId) {
+        AlbumInfo albumInfo = albumInfoService.getById(albumId);
+        AlbumFromVo albumFromVo = BeanUtil.copyProperties(albumInfo, AlbumFromVo.class);
+        List<Integer> tagIdList = albumTagsMapper.getList(albumId);
+        List<Integer> authorIdList = albumAuthorMapper.getList(albumId);
+        albumFromVo.setAuthorId(authorIdList);
+        albumFromVo.setTags(tagIdList);
+        return CommonResult.success(albumFromVo);
     }
 
 }

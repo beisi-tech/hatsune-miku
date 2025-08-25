@@ -45,7 +45,9 @@ public class SaTokenConfigure implements WebMvcConfigurer {
                     SaRouter.match("/**")    // 拦截的 path 列表，可以写多个 */
                             .notMatch("/*.html")
                             .notMatch("/api/user/login/**")
+                            .notMatch("/api/user/register/**")
                             .notMatch("/api/user/sendCode")
+                            .notMatch("/api/album/*")
                             .notMatch("/swagger-resources")
                             .notMatch("/webjars/**")        // css 文件都和js文件都在这里
                             .notMatch("/.well-known/**")

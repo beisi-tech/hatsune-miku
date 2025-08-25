@@ -48,10 +48,6 @@ public class TrackInfo implements Serializable {
      */
     private BigDecimal mediaDuration;
 
-    /**
-     * 媒体文件的唯一标识
-     */
-    private String mediaFileId;
 
     /**
      * 声音状态 0501-审核通过 0502"-审核不通过

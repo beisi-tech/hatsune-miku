@@ -37,15 +37,14 @@ public class TrackRate implements Serializable {
      */
     private String mediaUrl;
 
-    /**
-     * 
-     */
-    private Long mediaSize;
+    private String mediaFileName;
+
+    private String mediaFileId;
 
     /**
      * 
      */
-    private Integer duration;
+    private Long mediaSize;
 
     /**
      * 

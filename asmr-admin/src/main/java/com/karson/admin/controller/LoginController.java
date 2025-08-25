@@ -41,7 +41,6 @@ public class LoginController {
     public CommonResult<LoginAdminResponse> login(@RequestBody LoginAdminRequest loginAdminRequest, HttpServletRequest request) {
         return CommonResult.success(loginService.login(loginAdminRequest,request));
     }
-
     @Operation(summary = "登录接口")
     @PostMapping("/register")
     public CommonResult<Void> register(@RequestBody @Validated LoginAdminRequest loginAdminRequest){

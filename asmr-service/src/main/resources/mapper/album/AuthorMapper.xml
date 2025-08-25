@@ -13,4 +13,11 @@
             from ar_author
         where id = #{authorId}
     </select>
+    <!-- AuthorMapper -->
+    <select id="getAuthorsByAlbumId" resultType="com.karson.common.response.AuthorResponse">
+        SELECT au.id, au.name, au.bio, au.work_count, au.avatar
+        FROM ar_album_author aaa
+                 JOIN ar_author au ON au.id = aaa.author_id
+        WHERE aaa.album_id = #{albumId}
+    </select>
 </mapper>

@@ -3,9 +3,9 @@ package com.karson.service.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.karson.common.enums.FileCategory;
 import com.karson.common.model.Subtitles;
+import com.karson.common.model.TrackInfo;
+import com.karson.common.model.TrackRate;
 import com.karson.common.request.FileRequest;
-import com.karson.service.TrackInfo;
-import com.karson.service.TrackRate;
 import com.karson.service.service.ISimilarityService;
 import com.karson.service.service.SubtitlesService;
 import com.karson.service.service.TrackInfoService;
@@ -36,6 +36,7 @@ public class ISimilarityServiceImpl implements ISimilarityService {
     private TrackRateService trackRateService;
     @Autowired
     private SubtitlesService subtitlesService;
+
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean uploadExplain(Integer albumId, List<FileRequest> files) throws Exception {
@@ -50,8 +51,8 @@ public class ISimilarityServiceImpl implements ISimilarityService {
                         (list1, list2) -> list1  // 如果歌曲名重复，保留第一个
                 ));
         Map<TrackInfo, List<FileRequest>> trackInfoListMap = aggregateMultiRound(trackMap, files, 0.85, 0.5, 0.2);
-       List<TrackRate> trackRates = new ArrayList<>();
-       List<Subtitles> subTitleList = new ArrayList<>();
+        List<TrackRate> trackRates = new ArrayList<>();
+        List<Subtitles> subTitleList = new ArrayList<>();
         trackInfoListMap.forEach((track, fileList) -> {
             fileList.forEach(file -> {
                 FileCategory category = detect(file);
@@ -60,9 +61,11 @@ public class ISimilarityServiceImpl implements ISimilarityService {
                         System.out.println("音频文件: " + file.getFileName());
                         TrackRate trackRate = new TrackRate();
                         trackRate.setTrackId(track.getId());
+                        trackRate.setMediaFileName(file.getFileName());
                         trackRate.setMediaUrl(file.getFileUrl());
                         trackRate.setMediaSize(file.getFileSize());
                         trackRate.setMediaType(file.getFileType());
+                        trackRate.setMediaFileId(file.getFileId());
                         System.out.println(track.getTrackTitle() + "音频文件: " + trackRate);
                         trackRates.add(trackRate);
                         break;
@@ -126,9 +129,16 @@ public class ISimilarityServiceImpl implements ISimilarityService {
         CosineSimilarity cosine = new CosineSimilarity();
         return cosine.cosineSimilarity(freq1, freq2);
     }
+
     // 聚合文件名
     @Override
-    public Map<TrackInfo, List<FileRequest>> aggregateMultiRound(Map<TrackInfo, List<FileRequest>> groupMap, List<FileRequest> fileList, double initThreshold, double minThreshold, double step) throws Exception {
+    public Map<TrackInfo, List<FileRequest>> aggregateMultiRound(
+            Map<TrackInfo, List<FileRequest>> groupMap,
+            List<FileRequest> fileList,
+            double initThreshold,
+            double minThreshold,
+            double step
+    ) throws Exception {
 
         List<FileRequest> remaining = new ArrayList<>(fileList);
         double threshold = initThreshold;
@@ -138,30 +148,33 @@ public class ISimilarityServiceImpl implements ISimilarityService {
 
             for (FileRequest file : remaining) {
                 String coreName = cleanFileName(file.getFileName());
-                boolean matched = false;
+                TrackInfo bestMatchKey = null;
+                double bestSim = 0;
 
                 for (TrackInfo key : groupMap.keySet()) {
                     double sim = calcCosine(tokenizeJapanese(coreName), tokenizeJapanese(key.getTrackTitle()));
-                    if (sim >= threshold) {
-                        groupMap.get(key).add(file);
-                        matched = true;
-                        break;
+                    if (sim > bestSim) {
+                        bestSim = sim;
+                        bestMatchKey = key;
                     }
                 }
-                // 相似度过低，匹配失败加入败者组，等待下轮匹配
-                if (!matched) {
-                    nextRemaining.add(file); // 暂存未匹配的文件
+
+                // 如果最佳相似度超过当前阈值，则匹配
+                if (bestSim >= threshold && bestMatchKey != null) {
+                    groupMap.get(bestMatchKey).add(file);
+                } else {
+                    nextRemaining.add(file); // 否则进入败者组，等待下轮匹配
                 }
             }
-            //败者组下一轮匹配
+
             remaining = nextRemaining;
-            threshold -= step; // 阈值递减
+            threshold -= step;
         }
 
-        // 剩下无法匹配的直接舍弃或单独成组
+        // 剩下无法匹配的文件，单独处理
         for (FileRequest file : remaining) {
-           //创建杂项对象，将无法匹配的文件存放于此与专辑关联
-            System.out.println(file.getFileName());
+            System.out.println("未匹配文件: " + file.getFileName());
+            // 创建“杂项对象”
         }
 
         return groupMap;

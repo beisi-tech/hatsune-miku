@@ -17,8 +17,6 @@ public class TagResponse {
     private Integer num;
     @Schema(description="标签创建时间戳")
     private Date createdAt;
-    @Schema(description="标签最后更新时间戳")
-    private Date updatedAt;
     @Schema(description = "点赞量")
     private Integer tagGreat;
     @Schema(description = "点踩量")

@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.karson.common.response.AuthorResponse;
 import com.karson.common.vo.AuthorTempVo;
 
+import java.util.List;
+
 /**
 * @author ZKS
 * @description 针对表【ar_author(作者表)】的数据库操作Mapper
@@ -17,6 +19,8 @@ public interface AuthorMapper extends BaseMapper<Author> {
     IPage<AuthorResponse> getPageList(IPage<AuthorResponse> authorInfoPage);
 
     AuthorTempVo getAuthorById(Integer authorId);
+
+    List<AuthorResponse> getAuthorsByAlbumId(Integer albumId);
 }
 
 

@@ -7,8 +7,10 @@ import cn.hutool.log.Log;
 import com.karson.common.request.LoginMobileRequest;
 import com.karson.common.request.LoginRequest;
 import com.karson.common.response.CommonResult;
+import com.karson.common.response.LoginAdminResponse;
 import com.karson.common.response.LoginResponse;
 
+import com.karson.common.vo.UserVo;
 import com.karson.front.service.LoginService;
 import com.karson.front.service.SmsService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,7 +38,7 @@ public class LoginController {
 
     @Operation(summary = "登录接口")
     @PostMapping("/login")
-    public CommonResult<LoginResponse> login(LoginRequest loginRequest) {
+    public CommonResult<LoginResponse> login(@RequestBody @Validated LoginRequest loginRequest) {
         return CommonResult.success(loginService.login(loginRequest));
     }
     /**
@@ -46,6 +48,16 @@ public class LoginController {
     @RequestMapping(value = "/login/mobile", method = RequestMethod.POST)
     public CommonResult<LoginResponse> phoneLogin(@RequestBody @Validated LoginMobileRequest loginRequest, HttpServletRequest request) {
         return CommonResult.success(loginService.phoneLogin(loginRequest,request));
+    }
+    @Operation(summary = "注册接口")
+    @PostMapping("/register")
+    public CommonResult<Boolean> register(@RequestBody @Validated LoginRequest loginRequest, HttpServletRequest request) {
+        return CommonResult.success(loginService.register(loginRequest,request));
+    }
+    @Operation(summary = "用户信息")
+    @GetMapping("/info")
+    public CommonResult<UserVo> info() {
+         return CommonResult.success(loginService.getUserInfo());
     }
     /**
      * 发送短信登录验证码

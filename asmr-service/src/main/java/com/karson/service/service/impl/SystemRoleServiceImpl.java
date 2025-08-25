@@ -1,10 +1,14 @@
 package com.karson.service.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.karson.common.model.SystemMenu;
 import com.karson.common.model.SystemRole;
+import com.karson.common.model.SystemRoleMenu;
 import com.karson.service.dao.SystemMenuMapper;
+import com.karson.service.dao.SystemRoleMenuMapper;
+import com.karson.service.service.SystemRoleMenuService;
 import com.karson.service.service.SystemRoleService;
 import com.karson.service.dao.SystemRoleMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +28,8 @@ public class SystemRoleServiceImpl extends ServiceImpl<SystemRoleMapper, SystemR
     private SystemRoleMapper systemRoleMapper;
     @Autowired
     private SystemMenuMapper systemMenuMapper;
+    @Autowired
+    private SystemRoleMenuMapper systemRoleMenuMapper;
 
     @Override
     public List<String> getPremissionList(String roleId) {
@@ -35,6 +41,11 @@ public class SystemRoleServiceImpl extends ServiceImpl<SystemRoleMapper, SystemR
     @Override
     public IPage<SystemRole> pageList(IPage<SystemRole> roleIPage) {
         return systemRoleMapper.getRoleList(roleIPage);
+    }
+
+    @Override
+    public List<Integer> getPremMenuList(Integer id) {
+        return systemRoleMenuMapper.getMenuList(id);
     }
 }
 

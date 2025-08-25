@@ -1,6 +1,8 @@
 package com.karson.common.response;
 
 import com.karson.common.enums.AgeRating;
+import com.karson.common.model.TagInfo;
+import com.karson.common.vo.CircleVo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -17,10 +19,14 @@ public class AlbumResponse {
     private String rjCode;
     @Schema(description="年龄分级")
     private AgeRating ageRating;
-    @Schema(description="年龄分级")
-    private String circleName;
+    @Schema(description = "社群对象")
+    private CircleVo circleVo;
     @Schema(description="专辑封面原图，尺寸不固定，最大尺寸为960*960（像素）")
     private String coverUrl;
+    @Schema(description = "标签id")
+    private List<TagResponse> tags;
+    @Schema(description = "作者id")
+    private List<AuthorResponse> authorId;
     @Schema(description = "浏览量")
     private Integer views;
     @Schema(description = "订阅量")

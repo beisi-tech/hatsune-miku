@@ -1,5 +1,6 @@
 package com.karson.admin.controller;
 
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.crypto.SecureUtil;
@@ -137,7 +138,8 @@ public class UploadController {
                 return CommonResult.success("数据格式不正确");
             }
         }
-
+        //判断是否登录
+        boolean login = StpUtil.isLogin();
 
         String md5 = SecureUtil.md5(file.getInputStream());
         synchronized (md5.intern()) {
@@ -147,7 +149,7 @@ public class UploadController {
                     dateFormat + "/" + md5 + "." + FileTypeUtil.getFileSuffix(filename);
             String storageType = getStorageTypeFromRequest(request);
             IStorageService storageService = storageServiceFactory.getStorageService(storageType);
-            return CommonResult.success(storageService.uploadFile(file, md5, objectName,true));
+            return CommonResult.success(storageService.uploadFile(file, md5, objectName,login));
         }
     }
 }

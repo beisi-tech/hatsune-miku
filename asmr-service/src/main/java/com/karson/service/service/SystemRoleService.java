@@ -17,4 +17,6 @@ public interface SystemRoleService extends IService<SystemRole> {
     List<String> getPremissionList(String roleId);
 
     IPage<SystemRole> pageList(IPage<SystemRole> userResponsePage);
+
+    List<Integer> getPremMenuList(Integer id);
 }

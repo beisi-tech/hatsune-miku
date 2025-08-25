@@ -31,7 +31,6 @@ public class TrackRequest extends BaseEntity {
      */
     private String coverUrl;
 
-    private String mediaFileId;
     /**
      * 声音媒体时长，单位秒
      */

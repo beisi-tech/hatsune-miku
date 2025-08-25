@@ -1,10 +1,14 @@
 package com.karson.common.response;
 
+import com.karson.common.model.Subtitles;
+import com.karson.common.model.TrackRate;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
+
 @Data
 public class TrackResponse {
     @Schema(description="ID")
@@ -15,24 +19,12 @@ public class TrackResponse {
     private String trackTitle;
     @Schema(description="声音在专辑中的排序值，从1开始依次递增，值越小排序越前")
     private Integer orderNum;
-    @Schema(description="声音简介")
-    private String trackIntro;
+    @Schema(description="持续时间")
+    private Integer mediaDuration;
     @Schema(description="声音封面图url")
     private String coverUrl;
-    @Schema(description="声音媒体时长，单位秒")
-    private BigDecimal mediaDuration;
-    @Schema(description="媒体文件的唯一标识")
-    private String mediaFileId;
-    @Schema(description="媒体播放地址")
-    private String mediaUrl;
-    @Schema(description="音频文件大小，单位字节")
-    private Long mediaSize;
-    @Schema(description="声音媒体类型")
-    private String mediaType;
-    @Schema(description="声音状态 0501-审核通过 0502-审核不通过")
-    private String status;
-    @Schema(description="创建时间")
-    private Date createdAt;
-    @Schema(description="")
-    private Date updatedAt;
+    @Schema(description = "音声列表")
+    private List<TrackRate> trackRate;
+    @Schema(description = "字幕信息")
+    private List<Subtitles> subtitles;
 }
