@@ -112,6 +112,11 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         return albumInfoMapper.getAlbumInfoById(albumId);
     }
 
+    @Override
+    public AlbumResponse getAllAlbumById(Integer albumId) {
+        return albumInfoMapper.getAllAlbumInfoById(albumId);
+    }
+
     public List<AlbumStat> buildAlbumStats(Integer id){
         List<AlbumStat> albumStats = new ArrayList<>(4);
         initStat(id,albumStats,Constants.PLAY_NUM_ALBUM);

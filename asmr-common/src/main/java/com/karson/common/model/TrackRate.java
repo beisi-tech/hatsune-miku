@@ -16,44 +16,24 @@ import java.util.Date;
 @TableName(value ="ar_track_rate")
 @Data
 public class TrackRate implements Serializable {
-    /**
-     * 
-     */
+
     @TableId(type = IdType.AUTO)
     private Integer id;
 
-    /**
-     * 
-     */
     private Integer trackId;
 
-    /**
-     * 
-     */
     private String mediaType;
 
-    /**
-     * 
-     */
     private String mediaUrl;
 
     private String mediaFileName;
 
     private String mediaFileId;
 
-    /**
-     * 
-     */
     private Long mediaSize;
 
-    /**
-     * 
-     */
     private Date createdAt;
 
-    /**
-     * 
-     */
     private Date updatedAt;
 
     @TableField(exist = false)

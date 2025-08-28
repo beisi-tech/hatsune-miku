@@ -47,14 +47,14 @@
         LEFT JOIN ar_album_stat aas ON aai.id = aas.album_id
         <where>
             <if test="albumSearchRequest.keyword != null and albumSearchRequest.keyword != ''">
-                AND (
+                (
                 aai.album_title LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
                 OR aai.rj_code   LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
                 )
             </if>
             <!-- 年龄分级 -->
             <if test="albumSearchRequest.ageRating != null">
-                AND a.age_rating = #{ageRating}
+                AND aai.age_rating = #{albumSearchRequest.ageRating}
             </if>
 
             <!-- 排除作者 -->
@@ -149,5 +149,23 @@
                 where aai.id = #{albumId}
                 GROUP BY
                     aai.id, aaa.author_id
+    </select>
+    <select id="getAllAlbumInfoById" resultMap="AlbumResponseMap">
+        SELECT
+        aai.id,
+        aai.album_title,
+        aai.rj_code,
+        aai.age_rating,
+        aai.cover_url,
+        aai.created_at,
+        aai.circle_id,
+        MAX(IF(aas.stat_type = '0401', aas.stat_num, 0)) AS views,
+        MAX(IF(aas.stat_type = '0402', aas.stat_num, 0)) AS subscribes,
+        MAX(IF(aas.stat_type = '0403', aas.stat_num, 0)) AS buys,
+        MAX(IF(aas.stat_type = '0404', aas.stat_num, 0)) AS comments
+        FROM ar_album_info aai
+        LEFT JOIN ar_album_stat aas ON aai.id = aas.album_id
+        where aai.id = #{albumId}
+        GROUP BY aai.id
     </select>
 </mapper>

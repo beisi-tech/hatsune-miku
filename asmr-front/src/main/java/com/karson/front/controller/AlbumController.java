@@ -2,6 +2,7 @@ package com.karson.front.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.karson.common.exception.ExceptionCodeEnum;
 import com.karson.common.request.AlbumSearchRequest;
 import com.karson.common.request.PageParamRequest;
 import com.karson.common.response.AlbumResponse;
@@ -32,5 +33,12 @@ public class AlbumController {
         IPage<AlbumResponse> albumResponseIPage = new Page<>(albumSearchRequest.getCurrent(), albumSearchRequest.getSize());
         IPage<AlbumResponse> userCommonPage =  albumInfoService.pageList(albumResponseIPage,albumSearchRequest);
         return CommonResult.success(userCommonPage);
+    }
+    @Operation(summary = "获取专辑详情")
+    @GetMapping("/getAlbumDetail/{albumId}")
+    public CommonResult<AlbumResponse> getDetail(@PathVariable("albumId") Integer albumId) {
+        if (albumId != null && albumId <= 0) return CommonResult.failed(ExceptionCodeEnum.VALIDATE_FAILED);
+        AlbumResponse albumResponse = albumInfoService.getAllAlbumById(albumId);
+        return CommonResult.success(albumResponse);
     }
 }
