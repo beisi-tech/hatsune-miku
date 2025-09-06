@@ -46,8 +46,9 @@
         FROM ar_album_info aai
         LEFT JOIN ar_album_stat aas ON aai.id = aas.album_id
         <where>
+            aai.is_deleted = 0
             <if test="albumSearchRequest.keyword != null and albumSearchRequest.keyword != ''">
-                (
+                and (
                 aai.album_title LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
                 OR aai.rj_code   LIKE CONCAT('%', #{albumSearchRequest.keyword}, '%')
                 )

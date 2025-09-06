@@ -12,6 +12,17 @@ import org.springframework.data.redis.serializer.*;
 
 @Configuration
 public class RedisConfig {
+    public static final String COUNT_KEY = "count:";
+    public static final String TAG_COUNT_KEY = "count:tag:";
+    public static final String ALBUM_COUNT_KEY = "count:album:";
+    public static final String ALBUM_USER_LIKE = "like:user:";
+    public static final String ALBUM_USER_DISLIKE = "dislike:user:";
+    public static final String ALBUM_USER_FAV = "fav:user:";
+    public static final String HASH_LIKE_KEY = "like";
+    public static final String HASH_DISLIKE_KEY = "dislike";
+    public static final String HASH_FAV_KEY = "fav";
+
+
 
     @Bean
     public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory connectionFactory) {

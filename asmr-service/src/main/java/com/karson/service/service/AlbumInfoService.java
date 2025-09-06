@@ -21,4 +21,10 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
     AlbumResponse getAlbumInfoById(Integer albumId);
 
     AlbumResponse getAllAlbumById(Integer albumId);
+
+    void removeByAlbumId(Integer albumId);
+
+    Boolean saveTag(Integer albumId, Integer tagId);
+
+    void editAlbumInfo(AlbumRequest albumRequest);
 }

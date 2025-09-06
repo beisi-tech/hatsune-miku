@@ -1,5 +1,6 @@
 package com.karson.service.service;
 
+import com.karson.common.dto.rabbitmq.TagStatusMessageDTO;
 import com.karson.common.model.ArAlbumTag;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -10,4 +11,5 @@ import com.baomidou.mybatisplus.extension.service.IService;
 */
 public interface AlbumTagsService extends IService<ArAlbumTag> {
 
+    void flushTagStatus(TagStatusMessageDTO message);
 }

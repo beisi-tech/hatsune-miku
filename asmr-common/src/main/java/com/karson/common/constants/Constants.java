@@ -43,13 +43,18 @@ public class Constants {
     public static final String BUY_NUM_ALBUM ="0403";  // 购买量
     public static final String COMMENT_NUM_ALBUM ="0404";  // 评论数
 
-    //标签点赞数 0501-标签点赞 0502"-标签点踩
-    public static final String TAG_GREAT ="0501";
-    public static final String TAG_LESS ="0502";
+    //点赞数 0501-点赞 0502"-点踩 0503 收藏
+    public static final String ACTION_GREAT ="0501";
+    public static final String ACTION_LESS ="0502";
+    public static final String ACTION_FAV ="0503";
 
     //标签状态
     public static final String TAG_NORMAL ="0601";
     public static final String TAG_LOW_ORIGINALITY ="0602";
     public static final String TAG_REJECT="0603";
+
+    // 用户动作
+    public static final Integer ACTION_ACCEPT=1;
+    public static final Integer ACTION_CANCEL=0;
 
 }

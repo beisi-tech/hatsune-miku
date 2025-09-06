@@ -17,6 +17,8 @@ import java.util.List;
 @Data
 @Schema(description = "专辑请求对象")
 public class AlbumRequest extends BaseEntity {
+
+    private Integer id;
     /**
      * 用户id
      */

@@ -21,4 +21,8 @@ public class TagResponse {
     private Integer tagGreat;
     @Schema(description = "点踩量")
     private Integer tagLess;
+    @Schema(description = "点赞状态")
+    private Boolean isLike;
+    @Schema(description = "点踩状态")
+    private Boolean isDisLike;
 }

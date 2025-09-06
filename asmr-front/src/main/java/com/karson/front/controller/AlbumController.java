@@ -5,11 +5,13 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.karson.common.exception.ExceptionCodeEnum;
 import com.karson.common.request.AlbumSearchRequest;
 import com.karson.common.request.PageParamRequest;
+import com.karson.common.request.UserActionRequest;
 import com.karson.common.response.AlbumResponse;
 import com.karson.common.response.CommonResult;
 import com.karson.service.dao.AlbumAuthorMapper;
 import com.karson.service.dao.AlbumTagsMapper;
 import com.karson.service.service.AlbumInfoService;
+import com.karson.service.service.UserActionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
@@ -27,6 +29,8 @@ public class AlbumController {
     private AlbumAuthorMapper albumAuthorMapper;
     @Autowired
     private AlbumTagsMapper albumTagsMapper;
+    @Autowired
+    private UserActionService userActionService;
     @Operation(summary = "分页列表")
     @PostMapping("/list")
     public CommonResult<IPage<AlbumResponse>> getList(@RequestBody @Validated @ParameterObject AlbumSearchRequest albumSearchRequest) {
@@ -41,4 +45,6 @@ public class AlbumController {
         AlbumResponse albumResponse = albumInfoService.getAllAlbumById(albumId);
         return CommonResult.success(albumResponse);
     }
+
+
 }

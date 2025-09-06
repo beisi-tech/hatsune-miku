@@ -8,6 +8,7 @@ import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -165,6 +166,27 @@ public class RedisUtil {
     public Object hmGet(String key, Object hashKey) {
         return redisTemplate.opsForHash().get(key, hashKey);
     }
+    /**
+     * Hash 自增
+     * @param key redis的key
+     * @param hashKey hash里的field
+     * @param delta 增量(大于0表示自增，小于0表示自减)
+     * @return 自增后的结果
+     */
+    public long hincrBy(String key, String hashKey, long delta) {
+        if (delta == 0) {
+            throw new RuntimeException("增量不能为0");
+        }
+        return redisTemplate.opsForHash().increment(key, hashKey, delta);
+    }
+    /**
+     * 获取整个 Hash
+     * @param key redis的key
+     * @return Map<String, Object>
+     */
+    public Map<Object, Object> hmGetAll(String key) {
+        return redisTemplate.opsForHash().entries(key);
+    }
 
     /**
      * 哈希数量
@@ -234,6 +256,26 @@ public class RedisUtil {
     public Set<Object> setMembers(String key) {
         SetOperations<String, Object> set = redisTemplate.opsForSet();
         return set.members(key);
+    }
+    /**
+     * 从Set中移除元素
+     */
+    public boolean removeMember(String key, Object value) {
+        Long result = redisTemplate.opsForSet().remove(key, value);
+        return result != null && result > 0;
+    }
+    /**
+     * 判断集合中是否存在某个值
+     * @param key redis的key
+     * @param value 值
+     * @return true 存在，false 不存在
+     */
+    public boolean sIsMember(String key, Object value) {
+        try {
+            return Boolean.TRUE.equals(redisTemplate.opsForSet().isMember(key, value));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**

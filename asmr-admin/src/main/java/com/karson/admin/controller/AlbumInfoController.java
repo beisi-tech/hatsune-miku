@@ -11,6 +11,7 @@ import com.karson.common.request.AlbumSearchRequest;
 import com.karson.common.request.PageParamRequest;
 import com.karson.common.response.AlbumResponse;
 import com.karson.common.response.CommonResult;
+import com.karson.common.response.TagResponse;
 import com.karson.common.vo.AlbumFromVo;
 import com.karson.service.dao.AlbumAuthorMapper;
 import com.karson.service.dao.AlbumTagsMapper;
@@ -69,5 +70,24 @@ public class AlbumInfoController {
         albumFromVo.setTags(tagIdList);
         return CommonResult.success(albumFromVo);
     }
-
+    @Operation(summary = "修改专辑元信息")
+    @PutMapping("/update")
+    public CommonResult<String> update(@RequestBody AlbumRequest albumRequest) {
+        if (albumRequest == null) return CommonResult.validateFailed();
+        albumInfoService.editAlbumInfo(albumRequest);
+        return CommonResult.success();
+    }
+    @Operation(summary = "删除")
+    @DeleteMapping("/del/{id}")
+    public CommonResult<String> del(@PathVariable("id") Integer albumId) {
+        albumInfoService.removeByAlbumId(albumId);
+        return CommonResult.success();
+    }
+    @Operation(summary = "为专辑添加标签")
+    @GetMapping("/addTag/{albumId}/{tagId}")
+    public CommonResult<String> addTag(@PathVariable Integer albumId, @PathVariable Integer tagId) {
+        if (albumId != null && albumId < 0) return CommonResult.failed("获取失败");
+        Boolean flag = albumInfoService.saveTag(albumId,tagId);
+        return  flag ? CommonResult.success() : CommonResult.failed();
+    }
 }
