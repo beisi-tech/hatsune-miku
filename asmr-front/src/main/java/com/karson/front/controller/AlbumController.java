@@ -25,12 +25,7 @@ import org.springframework.web.bind.annotation.*;
 public class AlbumController {
     @Autowired
     private AlbumInfoService albumInfoService;
-    @Autowired
-    private AlbumAuthorMapper albumAuthorMapper;
-    @Autowired
-    private AlbumTagsMapper albumTagsMapper;
-    @Autowired
-    private UserActionService userActionService;
+
     @Operation(summary = "分页列表")
     @PostMapping("/list")
     public CommonResult<IPage<AlbumResponse>> getList(@RequestBody @Validated @ParameterObject AlbumSearchRequest albumSearchRequest) {
@@ -41,7 +36,9 @@ public class AlbumController {
     @Operation(summary = "获取专辑详情")
     @GetMapping("/getAlbumDetail/{albumId}")
     public CommonResult<AlbumResponse> getDetail(@PathVariable("albumId") Integer albumId) {
-        if (albumId != null && albumId <= 0) return CommonResult.failed(ExceptionCodeEnum.VALIDATE_FAILED);
+        if (albumId != null && albumId <= 0) {
+            return CommonResult.failed(ExceptionCodeEnum.VALIDATE_FAILED);
+        }
         AlbumResponse albumResponse = albumInfoService.getAllAlbumById(albumId);
         return CommonResult.success(albumResponse);
     }

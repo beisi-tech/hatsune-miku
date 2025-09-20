@@ -49,7 +49,9 @@ public class TagInfoController {
     @Operation(summary = "更改标签")
     @PutMapping("/update")
     public CommonResult<Void> update (@RequestBody TagRequest request) {
-        if (null == request.getId() || request.getId() <= 0) throw new AsmrException("id 参数不合法");
+        if (null == request.getId() || request.getId() <= 0) {
+            throw new AsmrException("id 参数不合法");
+        }
         TagInfo tag = tagInfoService.getOne(new QueryWrapper<TagInfo>().eq("name", request.getName()));
         if (tag != null) {
             return CommonResult.failed("已有该标签");
@@ -79,14 +81,18 @@ public class TagInfoController {
     @Operation(summary = "根据标签id查找标签信息")
     @GetMapping("/getTagById/{id}")
     public CommonResult<TagInfo> getTagList(@PathVariable Integer id) {
-        if (id != null && id < 0) return CommonResult.failed("获取失败");
+        if (id != null && id < 0) {
+            return CommonResult.failed("获取失败");
+        }
         TagInfo tagInfo = tagInfoService.getById(id);
         return CommonResult.success(tagInfo);
     }
     @Operation(summary = "根据专辑Id查找标签信息")
     @GetMapping("/getTagByAlbumId/{id}")
     public CommonResult<List<TagResponse>> getTagByAlbumId(@PathVariable Integer id) {
-        if (id != null && id < 0) return CommonResult.failed("获取失败");
+        if (id != null && id < 0) {
+            return CommonResult.failed("获取失败");
+        }
         List<TagResponse> tagResponseList = tagInfoMapper.getTagByAlbumId(id);
         return CommonResult.success(tagResponseList);
     }

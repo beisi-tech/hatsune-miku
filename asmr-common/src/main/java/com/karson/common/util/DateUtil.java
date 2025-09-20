@@ -10,6 +10,9 @@ import org.slf4j.LoggerFactory;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -502,6 +505,29 @@ public final class DateUtil {
         Date date = new Date(timestamp);
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat(dateFormat);
         return simpleDateFormat.format(date);
+    }
+
+    public static String timeAgo(Date date) {
+        if (date == null) {
+            return "";
+        }
+
+        // Date -> Instant -> ZonedDateTime
+        ZonedDateTime dateTime = date.toInstant().atZone(ZoneId.systemDefault());
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.systemDefault());
+
+        long minutes = ChronoUnit.MINUTES.between(dateTime, now);
+        if (minutes < 60) {
+            return minutes <= 0 ? "刚刚" : minutes + "分钟前";
+        }
+
+        long hours = ChronoUnit.HOURS.between(dateTime, now);
+        if (hours < 24) {
+            return hours + "小时前";
+        }
+
+        long days = ChronoUnit.DAYS.between(dateTime, now);
+        return days + "天前";
     }
 
 

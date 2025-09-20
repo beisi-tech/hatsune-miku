@@ -4,6 +4,8 @@ import com.karson.common.dto.rabbitmq.TagStatusMessageDTO;
 import com.karson.common.model.ArAlbumTag;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.List;
+
 /**
 * @author ZKS
 * @description 针对表【ar_album_tags】的数据库操作Service
@@ -12,4 +14,6 @@ import com.baomidou.mybatisplus.extension.service.IService;
 public interface AlbumTagsService extends IService<ArAlbumTag> {
 
     void flushTagStatus(TagStatusMessageDTO message);
+
+    List<Integer> getTagListWithAlbumId(Integer albumId);
 }

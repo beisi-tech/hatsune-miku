@@ -2,8 +2,10 @@ package com.karson.service.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.karson.common.config.rabbitmq.RabbitConfig;
@@ -12,14 +14,17 @@ import com.karson.common.constants.BusinessConstants;
 import com.karson.common.constants.Constants;
 import com.karson.common.dto.rabbitmq.StatisticMessageDTO;
 import com.karson.common.dto.rabbitmq.TagStatusMessageDTO;
+import com.karson.common.exception.AsmrException;
 import com.karson.common.model.*;
 import com.karson.common.request.TagRequest;
+import com.karson.common.request.UserActionRequest;
 import com.karson.common.response.TagResponse;
 import com.karson.common.util.RedisUtil;
 import com.karson.service.dao.TagInfoMapper;
 import com.karson.service.service.ActionCountsService;
 import com.karson.service.service.AlbumTagsService;
 import com.karson.service.service.TagInfoService;
+import com.karson.service.service.UserActionService;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,10 +48,11 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
     private RedisUtil redisUtil;
     @Autowired
     private RabbitTemplate rabbitTemplate;
-
+    @Autowired
+    private UserActionService userActionService;
     @Override
-    public IPage<TagResponse> pageList(IPage<TagResponse> tagInfoIPage) {
-        return tagInfoMapper.pageList(tagInfoIPage);
+    public IPage<TagResponse> pageList(IPage<TagResponse> tagInfoPage) {
+        return tagInfoMapper.pageList(tagInfoPage);
     }
 
     @Override
@@ -98,13 +104,6 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
             } else {
                 likes = 0;
                 disLikes = 0;
-                ActionCounts actionCounts = new ActionCounts();
-                actionCounts.setMessageId(albumId);
-                actionCounts.setBusinessId(tagId);
-                actionCounts.setLikeCount(likes);
-                actionCounts.setDislikeCount(disLikes);
-                actionCounts.setFavoriteCount(0);
-                actionCountsService.save(actionCounts);
                 // 种回redis
                 redisUtil.hmSet(key,hashLikeKey,likes);
                 redisUtil.hmSet(key,hashDislikeKey,disLikes);
@@ -126,8 +125,24 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
 
     @Override
     public void changeTagStat(Integer albumId, Integer tagId, String type) {
-        Object userId = StpUtil.getLoginId();
-        handleLikeDislike(userId, albumId, tagId, type);
+        // 改变标签点赞状态
+        UserActionRequest userActionRequest = new UserActionRequest();
+        if (Objects.equals(type, Constants.ACTION_GREAT)) {
+            userActionRequest.setActionType(Constants.ACTION_GREAT);
+        } else {
+            userActionRequest.setActionType(Constants.ACTION_LESS);
+        }
+        userActionRequest.setBusinessId(tagId);
+        userActionRequest.setMessageId(albumId);
+        userActionRequest.setType(BusinessConstants.BUSINESS_TAG);
+        userActionService.recordUserAction(userActionRequest);
+        TagStatusMessageDTO tagStatusMessageDTO = new TagStatusMessageDTO();
+        tagStatusMessageDTO.setTagId(tagId);
+        tagStatusMessageDTO.setAlbumId(albumId);
+        // 数量发生修改，发异步消息 刷新满足条件的标签
+        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE,
+                RabbitConfig.ROUTING_TAG_STATUS,
+                tagStatusMessageDTO);
     }
 
     @Override
@@ -149,22 +164,12 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
             return true;
         }
         // 执行数据更新保存操作
-        LambdaUpdateWrapper<TagInfo> update = new LambdaUpdateWrapper<>();
-        update.eq(TagInfo::getId, tagId);
-        update.set(TagInfo::getNum,tagInfo.getNum()+1);
-        update(update);
+        operationWorkCount(tagId,1,Constants.WORK_COUNT_ADD);
         ArAlbumTag arAlbumTag = new ArAlbumTag();
         arAlbumTag.setAlbumId(albumId);
         arAlbumTag.setTagId(tagId);
         arAlbumTag.setStatus(Constants.TAG_LOW_ORIGINALITY);
-        albumTagsService.save(arAlbumTag);
-        ActionCounts actionCounts = new ActionCounts();
-        actionCounts.setMessageId(albumId);
-        actionCounts.setBusinessId(tagId);
-        actionCounts.setFavoriteCount(0);
-        actionCounts.setDislikeCount(0);
-        actionCounts.setLikeCount(0);
-        return actionCountsService.save(actionCounts);
+        return albumTagsService.save(arAlbumTag);
     }
 
     @Override
@@ -184,84 +189,23 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
         });
     }
 
-    /**
-     * 通用点赞/点踩方法
-     */
-    private void handleLikeDislike(Object userId, Integer albumId, Integer tagId, String type) {
-        // 构建 Redis Key
-        String redisKey = RedisConfig.TAG_COUNT_KEY + tagId + ":" + albumId;
-        String userSetKey;
-        String oppositeSetKey;
-        String actionType;
-        String oppositeType;
-
-        if (Objects.equals(type, Constants.ACTION_GREAT)) {
-            actionType = RedisConfig.HASH_LIKE_KEY;
-            oppositeType = RedisConfig.HASH_DISLIKE_KEY;
-            userSetKey = RedisConfig.ALBUM_USER_LIKE;
-            oppositeSetKey = RedisConfig.ALBUM_USER_DISLIKE;
-        } else {
-            actionType = RedisConfig.HASH_DISLIKE_KEY;
-            oppositeType = RedisConfig.HASH_LIKE_KEY;
-            userSetKey = RedisConfig.ALBUM_USER_DISLIKE;
-            oppositeSetKey = RedisConfig.ALBUM_USER_LIKE;
+    @Override
+    public Boolean operationWorkCount(Integer id, Integer num, String type) {
+        UpdateWrapper<TagInfo> updateWrapper = new UpdateWrapper<>();
+        if (Constants.WORK_COUNT_ADD.equals(type)){
+            updateWrapper.setSql(StrUtil.format("num = num + {}", num));
         }
-        // 判读是否已操作
-        boolean hasAction = redisUtil.sIsMember(userSetKey + userId, redisKey);
-        // 判断是否需要互斥操作
-        boolean hasOpposite = redisUtil.sIsMember(oppositeSetKey + userId, redisKey);
-
-        StatisticMessageDTO dto = new StatisticMessageDTO();
-        dto.setBusinessId(tagId);
-        dto.setMessageId(albumId);
-        dto.setEntityType(BusinessConstants.BUSINESS_TAG);
-
-        // 当前操作
-        if (hasAction) {
-            // 已操作 -> 取消
-            redisUtil.hincrBy(redisKey, actionType, -1);
-            redisUtil.removeMember(userSetKey + userId, redisKey);
-
-            dto.setType(actionType);
-            dto.setDelta(-1);
-            sendStatisticMessage(dto);
-        } else {
-            // 未操作 -> 新增
-            redisUtil.hincrBy(redisKey, actionType, 1);
-            redisUtil.add(userSetKey + userId, redisKey);
-
-            dto.setType(actionType);
-            dto.setDelta(1);
-            sendStatisticMessage(dto);
-
-            // 处理互斥操作
-            if (hasOpposite) {
-                redisUtil.hincrBy(redisKey, oppositeType, -1);
-                redisUtil.removeMember(oppositeSetKey + userId, redisKey);
-
-                dto.setType(oppositeType);
-                dto.setDelta(-1);
-                sendStatisticMessage(dto);
-            }
+        if (Constants.WORK_COUNT_DELETE.equals(type)){
+            updateWrapper.setSql(StrUtil.format("num = num - {}", num));
+            updateWrapper.last(StrUtil.format(" and (num - {} >= 0)", num));
         }
-        TagStatusMessageDTO tagStatusMessageDTO = new TagStatusMessageDTO();
-        tagStatusMessageDTO.setTagId(tagId);
-        tagStatusMessageDTO.setAlbumId(albumId);
-        // 数量发生修改，发异步消息 刷新满足条件的标签
-        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE,
-                RabbitConfig.ROUTING_TAG_STATUS,
-                tagStatusMessageDTO);
+        updateWrapper.eq("id",id);
+        boolean update = update(updateWrapper);
+        if (!update) {
+            throw new AsmrException("更新标签数量失败，标签Id = "+ id);
+        }
+        return true;
     }
-
-    /**
-     * 统一发送 RabbitMQ 消息
-     */
-    private void sendStatisticMessage(StatisticMessageDTO dto) {
-        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE,
-                RabbitConfig.ROUTING_KEY_STAT,
-                dto);
-    }
-
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -277,7 +221,8 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
         arAlbumTagQueryWrapper.eq(ArAlbumTag::getTagId, id);
         long count = albumTagsService.count(arAlbumTagQueryWrapper);
         if (count > 0) {
-            albumTagsService.remove(arAlbumTagQueryWrapper); // 这个方法如果出错会抛异常
+            // 这个方法如果出错会抛异常
+            albumTagsService.remove(arAlbumTagQueryWrapper);
         }
         // 删除所有与该标签有关的数据
         LambdaQueryWrapper<ActionCounts> actionCountsLambdaQueryWrapper = new LambdaQueryWrapper<>();

@@ -169,4 +169,49 @@
         where aai.id = #{albumId}
         GROUP BY aai.id
     </select>
+    <resultMap id="FavoriteAlbumMap" type="com.karson.common.response.FavoriteAlbumResponse">
+        <!-- 基本字段 -->
+        <id property="favoriteRecordId" column="favoriteRecordId"/>
+        <result property="albumId" column="albumId"/>
+        <result property="albumTitle" column="album_title"/>
+        <result property="rjCode" column="rj_code"/>
+        <result property="coverUrl" column="cover_url"/>
+        <result property="ageRating" column="age_rating"/>
+        <result property="createdAt" column="created_at"/>
+
+        <!-- 嵌套映射 -->
+        <association property="circleVo" javaType="com.karson.common.vo.CircleVo">
+            <result property="circleId" column="circle_id"/>
+            <result property="circleName" column="circle_name"/>
+        </association>
+    </resultMap>
+    <select id="getPageListById" resultMap="FavoriteAlbumMap" parameterType="java.util.List">
+        SELECT aai.id AS albumId,
+        aai.album_title,
+        aai.rj_code,
+        aai.cover_url,
+        aai.age_rating,
+        aci.id AS circle_id,
+        aci.circle_name,
+        MAX(ufr.id) AS favoriteRecordId,
+        MAX(ufr.create_time) as created_at
+        FROM ar_album_info aai
+        LEFT JOIN ar_circles_info aci ON aai.circle_id = aci.id
+        LEFT JOIN ar_user_favorite_record ufr
+        ON aai.id = ufr.message_id and ufr.status = 1
+        WHERE aai.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        GROUP BY aai.id, aai.album_title, aai.rj_code, aai.cover_url, aai.age_rating, aci.id, aci.circle_name
+        ORDER BY FIELD(aai.id
+        <foreach collection="ids" item="id" open="," separator="," close="">
+            #{id}
+        </foreach>)
+    </select>
+    <select id="getAlbumRJCode" resultType="com.karson.common.response.AlbumRJCode">
+        select id,rj_code
+        from ar_album_info
+        where is_deleted = 0
+    </select>
 </mapper>

@@ -57,4 +57,15 @@ public class Constants {
     public static final Integer ACTION_ACCEPT=1;
     public static final Integer ACTION_CANCEL=0;
 
+    public static final Integer ORDER_LIKE=1;
+    public static final Integer ORDER_TIME=2;
+
+    //分页大小
+    public static final Integer PAGE_SMALL_SIZE=10;
+    public static final Integer PAGE_MID_SIZE=20;
+    public static final Integer PAGE_LARGE_SIZE=40;
+
+    public static final String WORK_COUNT_ADD="add";
+    public static final String WORK_COUNT_DELETE="delete";
+
 }

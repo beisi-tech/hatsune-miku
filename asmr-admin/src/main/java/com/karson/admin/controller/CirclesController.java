@@ -48,7 +48,9 @@ public class CirclesController {
     @Operation(summary = "更改社群信息")
     @PutMapping("/update")
     public CommonResult<String> update (@RequestBody CirclesInfo request) {
-        if (null == request.getId() || request.getId() <= 0) throw new AsmrException("id 参数不合法");
+        if (null == request.getId() || request.getId() <= 0) {
+            throw new AsmrException("id 参数不合法");
+        }
         LambdaQueryWrapper<CirclesInfo> circlesQueryWrapper = new LambdaQueryWrapper<>();
         circlesQueryWrapper.eq(CirclesInfo::getCircleName, request.getCircleName());
         circlesQueryWrapper.ne(CirclesInfo::getId, request.getId());

@@ -1,8 +1,5 @@
 package com.karson.front.task.tag;
 
-import com.karson.service.service.TagInfoService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component

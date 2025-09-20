@@ -4,8 +4,11 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.karson.common.model.AlbumInfo;
 import com.karson.common.request.AlbumRequest;
 import com.karson.common.request.AlbumSearchRequest;
+import com.karson.common.response.AlbumRJCode;
 import com.karson.common.response.AlbumResponse;
 import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.util.List;
 
 /**
 * @author ZKS
@@ -27,4 +30,6 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
     Boolean saveTag(Integer albumId, Integer tagId);
 
     void editAlbumInfo(AlbumRequest albumRequest);
+
+    List<AlbumRJCode> getAlbumRJCode();
 }

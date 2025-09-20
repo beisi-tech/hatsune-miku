@@ -21,7 +21,10 @@ public class RedisConfig {
     public static final String HASH_LIKE_KEY = "like";
     public static final String HASH_DISLIKE_KEY = "dislike";
     public static final String HASH_FAV_KEY = "fav";
-
+    public static final String ZSET_FAV_KEY = "favorite:";
+    public static final String FAV_GLOBAL_SEQ_KEY = "favorite:incr";
+    // 过期时间 TTL
+    public static final long CACHE_TTL_SECONDS = 3600;   // 缓存过期1小时
 
 
     @Bean

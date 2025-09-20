@@ -36,6 +36,10 @@ public class AlbumTagsServiceImpl extends ServiceImpl<AlbumTagsMapper, ArAlbumTa
             LambdaQueryWrapper<ActionCounts> tagStatQueryWrapper = new LambdaQueryWrapper<>();
             tagStatQueryWrapper.eq(ActionCounts::getBusinessId,message.getTagId())
                     .eq(ActionCounts::getMessageId,message.getAlbumId());
+            long count = actionCountsService.count(tagStatQueryWrapper);
+            if (count <= 0){
+                return;
+            }
             ActionCounts actionCounts = actionCountsService.getOne(tagStatQueryWrapper);
 
             // 最低总票数
@@ -59,6 +63,15 @@ public class AlbumTagsServiceImpl extends ServiceImpl<AlbumTagsMapper, ArAlbumTa
             }
         }
     }
+
+    @Override
+    public List<Integer> getTagListWithAlbumId(Integer albumId) {
+        LambdaQueryWrapper<ArAlbumTag> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(ArAlbumTag::getAlbumId,albumId);
+        List<ArAlbumTag> albumTagList = list(queryWrapper);
+        return albumTagList.stream().map(ArAlbumTag::getTagId).toList();
+    }
+
     private void updateTagStatus(Integer albumId, Integer tagId, String tagStatus) {
         LambdaUpdateWrapper<ArAlbumTag> arAlbumTagLambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         arAlbumTagLambdaUpdateWrapper.eq(ArAlbumTag::getAlbumId,albumId);

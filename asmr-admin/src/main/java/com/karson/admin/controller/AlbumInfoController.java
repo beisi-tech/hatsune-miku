@@ -1,17 +1,17 @@
 package com.karson.admin.controller;
 
 import cn.hutool.core.bean.BeanUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.karson.common.model.AlbumInfo;
-import com.karson.common.model.ArAlbumTag;
+
 import com.karson.common.request.AlbumRequest;
 import com.karson.common.request.AlbumSearchRequest;
 import com.karson.common.request.PageParamRequest;
+import com.karson.common.response.AlbumRJCode;
 import com.karson.common.response.AlbumResponse;
 import com.karson.common.response.CommonResult;
-import com.karson.common.response.TagResponse;
+
 import com.karson.common.vo.AlbumFromVo;
 import com.karson.service.dao.AlbumAuthorMapper;
 import com.karson.service.dao.AlbumTagsMapper;
@@ -73,7 +73,9 @@ public class AlbumInfoController {
     @Operation(summary = "修改专辑元信息")
     @PutMapping("/update")
     public CommonResult<String> update(@RequestBody AlbumRequest albumRequest) {
-        if (albumRequest == null) return CommonResult.validateFailed();
+        if (albumRequest == null) {
+            return CommonResult.validateFailed();
+        }
         albumInfoService.editAlbumInfo(albumRequest);
         return CommonResult.success();
     }
@@ -86,8 +88,17 @@ public class AlbumInfoController {
     @Operation(summary = "为专辑添加标签")
     @GetMapping("/addTag/{albumId}/{tagId}")
     public CommonResult<String> addTag(@PathVariable Integer albumId, @PathVariable Integer tagId) {
-        if (albumId != null && albumId < 0) return CommonResult.failed("获取失败");
+        if (albumId != null && albumId < 0) {
+            return CommonResult.failed("获取失败");
+        }
         Boolean flag = albumInfoService.saveTag(albumId,tagId);
         return  flag ? CommonResult.success() : CommonResult.failed();
     }
+    @Operation(summary = "为管理端的虚拟选择器提供支持")
+    @GetMapping("/getAlbumRJCode")
+    public CommonResult<List<AlbumRJCode>> getAlbumRJCode(){
+        List<AlbumRJCode> albumRJCodes =  albumInfoService.getAlbumRJCode();
+        return CommonResult.success(albumRJCodes);
+    }
+
 }

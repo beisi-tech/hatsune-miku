@@ -1,6 +1,8 @@
 package com.karson.service.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.karson.common.dto.rabbitmq.StaticMessage;
+import com.karson.common.model.ActionCounts;
 import com.karson.common.model.ArAlbumTag;
 import com.karson.service.dao.ActionCountsMapper;
 import com.karson.service.service.IStatisticService;
@@ -9,25 +11,38 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 
 @Component
 public class FavoriteStatisticService  implements IStatisticService {
-    private final Map<StaticMessage, Integer> favCountMap = new ConcurrentHashMap<>();
 
     @Autowired
     private ActionCountsMapper actionCountsMapper;
+
+    private final ConcurrentHashMap<StaticMessage, LongAdder> favCountMap = new ConcurrentHashMap<>();
     @Override
     public void changeCount(Integer albumId, Integer tagId, Integer delta, String entityType) {
-        StaticMessage message = new StaticMessage(albumId, tagId,entityType);
-        favCountMap.merge(message, delta, Integer::sum);
+        StaticMessage key = new StaticMessage(albumId, tagId, entityType);
+
+        // 如果 key 不存在就初始化一个 LongAdder
+        favCountMap.computeIfAbsent(key, k -> new LongAdder())
+                .add(delta);
     }
 
     @Override
     public void flushToDatabase() {
-        for (Map.Entry<StaticMessage, Integer> entry : favCountMap.entrySet()) {
+        for (Map.Entry<StaticMessage, LongAdder> entry : favCountMap.entrySet()) {
             StaticMessage key = entry.getKey();
-            actionCountsMapper.incrementFavCount(key.getMessageId(), key.getBusinessId(), entry.getValue(),key.getType());
+            long count = entry.getValue().sum();
+            // 把累积的增量写入数据库
+            actionCountsMapper.incrementFavCount(
+                    key.getMessageId(),
+                    key.getBusinessId(),
+                    count,
+                    key.getType()
+            );
         }
-        favCountMap.clear();
+        favCountMap.clear(); // 清空内存里的增量
     }
+
 }

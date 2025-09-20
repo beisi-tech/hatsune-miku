@@ -3,8 +3,15 @@ package com.karson.service.dao;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.karson.common.model.AlbumInfo;
 import com.karson.common.request.AlbumSearchRequest;
+import com.karson.common.request.PageParamRequest;
+import com.karson.common.response.AlbumRJCode;
 import com.karson.common.response.AlbumResponse;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.karson.common.response.FavoriteAlbumResponse;
+import com.karson.common.vo.PageVo;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
 * @author ZKS
@@ -19,6 +26,10 @@ public interface AlbumInfoMapper extends BaseMapper<AlbumInfo> {
     AlbumResponse getAlbumInfoById(Integer albumId);
 
     AlbumResponse getAllAlbumInfoById(Integer albumId);
+
+    List<FavoriteAlbumResponse> getPageListById(@Param("ids") List<Integer> messageIdList);
+
+    List<AlbumRJCode> getAlbumRJCode();
 }
 
 

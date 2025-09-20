@@ -9,7 +9,7 @@ import java.io.Serializable;
 public class StatisticMessageDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
-    private String type; // play / like
+    private String type;
     private Integer messageId;
     private Integer businessId;
     private String entityType;

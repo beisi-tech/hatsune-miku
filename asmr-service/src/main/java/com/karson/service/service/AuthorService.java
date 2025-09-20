@@ -13,4 +13,6 @@ import com.karson.common.response.AuthorResponse;
 public interface AuthorService extends IService<Author> {
 
     IPage<AuthorResponse> pageList(IPage<AuthorResponse> authorInfoPage);
+
+    Boolean operationWorkCount(Integer id,Integer num,String type);
 }

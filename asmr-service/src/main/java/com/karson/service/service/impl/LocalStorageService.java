@@ -237,7 +237,7 @@ public class LocalStorageService implements IStorageService {
     public String genPreSignUploadUrl(String objectKey, Map<String, String> params) {
         throw new UnsupportedOperationException("本地存储不支持预签名的URL");
     }
-
+    @Override
     public void uploadPart(String uploadId, Integer partNumber, MultipartFile partFile) {
         UploadFile uploadFile = getByIdentifier(uploadId);
         if (uploadFile == null) {

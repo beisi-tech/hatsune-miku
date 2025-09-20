@@ -7,7 +7,8 @@ import com.karson.common.request.TagRequest;
 import com.karson.common.response.TagResponse;
 
 public interface TagInfoService  extends IService<TagInfo> {
-    IPage<TagResponse> pageList(IPage<TagResponse> tagInfoIPage);
+
+    IPage<TagResponse> pageList(IPage<TagResponse> tagInfoPage);
 
     boolean saveTag(TagInfo request);
 
@@ -22,4 +23,6 @@ public interface TagInfoService  extends IService<TagInfo> {
     Boolean addTag(Integer albumId, Integer tagId);
 
     void flushStatus();
+
+    Boolean operationWorkCount(Integer id,Integer num,String type);
 }

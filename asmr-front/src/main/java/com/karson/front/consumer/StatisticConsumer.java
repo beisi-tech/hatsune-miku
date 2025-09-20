@@ -18,7 +18,7 @@ public class StatisticConsumer {
     @RabbitListener(queues = RabbitConfig.QUEUE_TAG_STAT)
     @DependsOn("rabbitDeclarables")
     public void handleStat(StatisticMessageDTO message) {
-        //message 包含 type（play / like）、实体id
+        //message 包含 type(操作类型)、实体id entityType（业务类型）
         IStatisticService strategy = factory.getStrategy(message.getType());
         strategy.changeCount(message.getMessageId(), message.getBusinessId(), message.getDelta(),message.getEntityType());
     }

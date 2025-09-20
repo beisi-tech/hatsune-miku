@@ -1,36 +1,13 @@
 package com.karson.service.service.impl;
 
-import cn.hutool.core.util.StrUtil;
-import com.karson.common.config.AsmrConfig;
-import com.karson.common.constants.Constants;
-import com.karson.common.exception.AsmrException;
-import com.karson.common.response.AlbumResponse;
-import com.karson.common.response.TrackResponse;
-import com.karson.common.util.AsmrUtil;
+
 import com.karson.common.vo.FileAlbumResultVo;
 import com.karson.common.vo.FileResultVo;
 import com.karson.service.service.UploadService;
-import io.minio.MinioClient;
-import io.minio.errors.*;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 @Slf4j
 @Service
 public class UploadServiceImpl implements UploadService {

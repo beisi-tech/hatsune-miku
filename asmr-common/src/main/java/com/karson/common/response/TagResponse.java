@@ -1,8 +1,5 @@
 package com.karson.common.response;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.karson.common.enums.TagType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

@@ -279,7 +279,7 @@ public class RedisUtil {
     }
 
     /**
-     * 有序集合添加    排行榜使用
+     * 有序集合添加
      * @param key string key
      * @param value Object value
      * @param score double scoure
@@ -291,7 +291,7 @@ public class RedisUtil {
 
 
     /**
-     * 有序集合获取    排行榜使用
+     * 有序集合获取
      * @param key string key
      * @param score double scoure
      * @return Set<Object>
@@ -300,7 +300,73 @@ public class RedisUtil {
         ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
         return zset.rangeByScore(key, score, score1);
     }
+    /**
+     * 获取 ZSet 中最新的 N 条数据（按 score 倒序）
+     * @param key redis key
+     * @param count 需要获取的条数
+     * @return 元素集合（按倒序返回）
+     */
+    public Set<Object> getLatest(String key, long count) {
+        ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
+        return zset.reverseRange(key, 0, count - 1);
+    }
+    /**
+     * 获取 ZSet 分页数据（按 score 倒序）
+     * @param key redis key
+     * @param page 页码，从 1 开始
+     * @param pageSize 每页条数
+     * @return 元素集合（按倒序返回）
+     */
+    public Set<Object> getPage(String key, long page, long pageSize) {
+        if (page < 1 || pageSize < 1) {
+            throw new IllegalArgumentException("page 和 pageSize 必须大于0");
+        }
+        ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
+        long start = (page - 1) * pageSize;
+        long end = page * pageSize -1;
+        return zset.reverseRange(key, start, end);
+    }
+    /**
+     * 删除整个 ZSet
+     * @param key ZSet 的 key
+     */
+    public void deleteZSet(String key) {
+        try {
+            // 直接删除，不依赖 exists 判断
+            redisTemplate.delete(key);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+    /**
+     * 获取 ZSet 中元素总数
+     * @param key redis key
+     * @return 元素数量
+     */
+    public long size(String key) {
+        ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
+        Long size = zset.zCard(key);
+        return size == null ? 0 : size;
+    }
 
+    /**
+     * 移除 ZSet 中下标区间的元素（可用于限制长度，删除最旧的数据）
+     * @param key redis key
+     * @param start 开始下标
+     * @param end 结束下标
+     */
+    public void removeRange(String key, long start, long end) {
+        ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
+        zset.removeRange(key, start, end);
+    }
+    /**
+     * 移除 ZSet 中下标区间的元素（可用于限制长度，删除最旧的数据）
+     * @param key redis key
+     * @param value 成员
+     */
+    public void zRemove(String key, Object value) {
+        redisTemplate.opsForZSet().remove(key, value);
+    }
     /**
      * 递增
      * @param key 键
