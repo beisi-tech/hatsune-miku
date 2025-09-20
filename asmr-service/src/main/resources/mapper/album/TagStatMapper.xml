@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.TagStatMapper">
+
+
+    <update id="incrementLikeCount">
+        UPDATE ar_tag_stat
+        SET stat_num = stat_num + #{value}
+        WHERE album_id = #{albumId} AND tag_id = #{tagId} AND stat_type = '0501'
+    </update>
+    <update id="incrementDisLikeCount">
+        UPDATE ar_tag_stat
+        SET stat_num = stat_num + #{value}
+        WHERE album_id = #{albumId} AND tag_id = #{tagId} AND stat_type = '0502'
+    </update>
+</mapper>

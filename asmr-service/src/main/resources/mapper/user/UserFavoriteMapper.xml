@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.UserFavoriteMapper">
+
+    <resultMap id="BaseResultMap" type="com.karson.common.model.UserFavorite">
+            <id property="id" column="id" />
+            <result property="uid" column="uid" />
+            <result property="name" column="name" />
+            <result property="description" column="description" />
+            <result property="isDefault" column="is_default" />
+            <result property="createTime" column="create_time" />
+            <result property="updateTime" column="update_time" />
+    </resultMap>
+
+
+    <select id="getFavFolder" resultType="com.karson.common.response.UserFavoriteFolderResponse">
+        SELECT f.id,
+               f.uid,
+               f.name ,
+               f.capacity,
+               f.description,
+               f.create_time,
+               f.cover_url,
+               f.is_default,
+               COUNT(r.id) AS folder_num
+        FROM ar_user_favorite f
+               LEFT JOIN ar_user_favorite_record r
+                           ON f.id = r.folder_id AND r.status = 1
+        WHERE f.uid = #{uid}
+        GROUP BY f.id
+    </select>
+</mapper>

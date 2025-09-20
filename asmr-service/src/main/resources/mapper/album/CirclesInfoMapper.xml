@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.CirclesInfoMapper">
+
+
+    <select id="pageList" resultType="com.karson.common.model.CirclesInfo">
+        select id, circle_name, circle_desc, status, work_count, created_at, updated_at
+            from ar_circles_info
+        <where>
+            <if test="keyword != null">
+                circle_name = #{keyword}
+            </if>
+        </where>
+    </select>
+    <!-- CircleMapper -->
+    <select id="getCircleName" resultType="com.karson.common.vo.CircleVo">
+        SELECT id as circleId, circle_name FROM ar_circles_info WHERE id = #{circleId}
+    </select>
+</mapper>
