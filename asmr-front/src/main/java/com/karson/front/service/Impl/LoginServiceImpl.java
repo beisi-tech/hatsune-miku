@@ -74,7 +74,8 @@ public class LoginServiceImpl implements LoginService {
         checkValidateCode(loginRequest.getPhone(), loginRequest.getCaptcha());
         //查询手机号信息
         User user = userService.getByPhone(loginRequest.getPhone());
-        if (ObjectUtil.isNull(user)) {// 此用户不存在，走新用户注册流程
+        // 此用户不存在，走新用户注册流程
+        if (ObjectUtil.isNull(user)) {
             user = userService.registerPhone(loginRequest.getPhone(),request);
         } else {
             if (!user.getStatus()) {

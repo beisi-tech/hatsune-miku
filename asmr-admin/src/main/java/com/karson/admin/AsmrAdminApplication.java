@@ -11,7 +11,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-@ServletComponentScan
 @MapperScan(basePackages ={ "com.karson.**.dao"})
 @ComponentScan(basePackages = {"com.karson","com.karson.admin"})
 public class AsmrAdminApplication {

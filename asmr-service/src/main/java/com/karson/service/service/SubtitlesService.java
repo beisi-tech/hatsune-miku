@@ -10,4 +10,5 @@ import com.baomidou.mybatisplus.extension.service.IService;
 */
 public interface SubtitlesService extends IService<Subtitles> {
 
+    Subtitles getSubtitleByTrackId(Integer trackId);
 }

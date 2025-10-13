@@ -24,6 +24,20 @@ public class AsmrUtil {
     public static Integer randomCount(Integer start, Integer end){
         return (int)(Math.random()*(end - start +1) + start);
     }
+
+    /**
+     * 唯一id生成
+     * @param uid
+     * @param entityType
+     * @param entityId
+     * @return
+     */
+    public static long generateId(long uid, int entityType, int entityId) {
+        // 给 type+entityId 预留 8 位
+        return uid * 1_000_000_0000L
+                + (long) entityType * 100_000L
+                + entityId;
+    }
     /**
      * 从请求中获取存储类型（示例：从请求头获取）
      * @param request HTTP 请求对象

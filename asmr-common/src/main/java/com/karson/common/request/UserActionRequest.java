@@ -2,6 +2,9 @@ package com.karson.common.request;
 
 import lombok.Data;
 
+/**
+ * @author ZKS
+ */
 @Data
 public class UserActionRequest {
 

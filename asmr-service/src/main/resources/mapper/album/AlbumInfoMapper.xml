@@ -10,10 +10,6 @@
         <result property="ageRating" column="age_rating"/>
         <result property="coverUrl" column="cover_url"/>
         <result property="createdAt" column="created_at"/>
-        <result property="views" column="views"/>
-        <result property="subscribes" column="subscribes"/>
-        <result property="buys" column="buys"/>
-        <result property="comments" column="comments"/>
 
         <!-- 一对一：社群 -->
         <association property="circleVo" column="circle_Id"
@@ -27,7 +23,7 @@
 
         <!-- 一对多：标签 -->
         <collection property="tags" column="id"
-                    ofType="com.karson.common.response.TagResponse"
+                    ofType="com.karson.common.vo.TagVo"
                     select="com.karson.service.dao.TagInfoMapper.getTagByAlbumId"/>
     </resultMap>
     <select id="getPageList" resultMap="AlbumResponseMap">
@@ -38,13 +34,9 @@
         aai.age_rating,
         aai.cover_url,
         aai.created_at,
-        aai.circle_id,
-        MAX(IF(aas.stat_type = '0401', aas.stat_num, 0)) AS views,
-        MAX(IF(aas.stat_type = '0402', aas.stat_num, 0)) AS subscribes,
-        MAX(IF(aas.stat_type = '0403', aas.stat_num, 0)) AS buys,
-        MAX(IF(aas.stat_type = '0404', aas.stat_num, 0)) AS comments
+        aai.circle_id
         FROM ar_album_info aai
-        LEFT JOIN ar_album_stat aas ON aai.id = aas.album_id
+        left join ar_action_counts aac on aai.id = aac.message_id and aai.id = aac.business_id
         <where>
             aai.is_deleted = 0
             <if test="albumSearchRequest.keyword != null and albumSearchRequest.keyword != ''">
@@ -123,34 +115,37 @@
                 </foreach>
             </if>
         </where>
+        <choose>
+            <when test="albumSearchRequest.orderType == 1">
+                ORDER BY aac.like_count DESC, id DESC
+            </when>
+            <when test="albumSearchRequest.orderType == 2">
+                ORDER BY aai.created_at DESC, id DESC
+            </when>
+        </choose>
+    </select>
+    <select id="getAlbumByIds" resultMap="AlbumResponseMap">
+        SELECT
+        aai.id,
+        aai.album_title,
+        aai.rj_code,
+        aai.age_rating,
+        aai.cover_url,
+        aai.created_at,
+        aai.circle_id
+        FROM ar_album_info aai
+        <where>
+            aai.is_deleted = 0
+            <if test="ids != null and ids.size() > 0">
+                AND aai.id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
         GROUP BY aai.id
     </select>
-    <select id="getAlbumInfoById" resultType="com.karson.common.response.AlbumResponse">
-                    SELECT
-                    aai.id,
-                    aai.album_title,
-                    aaa.author_id,
-                    aai.age_rating,
-                    aai.rj_code,
-                    aci.circle_name,
-                    aai.cover_url,
-                    aai.created_at,
-                    MAX(IF(aas.stat_type = '0401', aas.stat_num, 0)) AS views,
-                    MAX(IF(aas.stat_type = '0402', aas.stat_num, 0)) AS subscribes,
-                    MAX(IF(aas.stat_type = '0403', aas.stat_num, 0)) AS buys,
-                    MAX(IF(aas.stat_type = '0404', aas.stat_num, 0)) AS comments
-                FROM
-                    ar_album_info aai
-                        LEFT JOIN
-                    ar_album_stat aas ON aai.id = aas.album_id
-                        LEFT JOIN
-                    ar_album_author aaa ON aaa.album_id = aai.id
-                        LEFT JOIN
-                    ar_circles_info aci ON aai.circle_id = aci.id
-                where aai.id = #{albumId}
-                GROUP BY
-                    aai.id, aaa.author_id
-    </select>
+
     <select id="getAllAlbumInfoById" resultMap="AlbumResponseMap">
         SELECT
         aai.id,
@@ -159,16 +154,12 @@
         aai.age_rating,
         aai.cover_url,
         aai.created_at,
-        aai.circle_id,
-        MAX(IF(aas.stat_type = '0401', aas.stat_num, 0)) AS views,
-        MAX(IF(aas.stat_type = '0402', aas.stat_num, 0)) AS subscribes,
-        MAX(IF(aas.stat_type = '0403', aas.stat_num, 0)) AS buys,
-        MAX(IF(aas.stat_type = '0404', aas.stat_num, 0)) AS comments
+        aai.circle_id
         FROM ar_album_info aai
-        LEFT JOIN ar_album_stat aas ON aai.id = aas.album_id
         where aai.id = #{albumId}
         GROUP BY aai.id
     </select>
+
     <resultMap id="FavoriteAlbumMap" type="com.karson.common.response.FavoriteAlbumResponse">
         <!-- 基本字段 -->
         <id property="favoriteRecordId" column="favoriteRecordId"/>
@@ -213,5 +204,62 @@
         select id,rj_code
         from ar_album_info
         where is_deleted = 0
+    </select>
+    <select id="getCandidateIds" resultType="java.lang.Integer">
+        SELECT aai.id
+        FROM ar_album_info aai
+        <where>
+            aai.is_deleted = 0
+
+            <!-- 标签维度 -->
+            <if test="albumSearchRequest.includeTagIds != null and albumSearchRequest.includeTagIds.size() > 0">
+                AND EXISTS (
+                SELECT 1
+                FROM ar_album_tags at
+                WHERE at.album_id = aai.id
+                AND at.tag_id IN
+                <foreach collection="albumSearchRequest.includeTagIds" item="tid" open="(" separator="," close=")">
+                    #{tid}
+                </foreach>
+                )
+            </if>
+
+            <!-- 作者维度 -->
+            <if test="albumSearchRequest.includeAuthorIds != null and albumSearchRequest.includeAuthorIds.size() > 0">
+                AND EXISTS (
+                SELECT 1
+                FROM ar_album_author aa
+                WHERE aa.album_id = aai.id
+                AND aa.author_id IN
+                <foreach collection="albumSearchRequest.includeAuthorIds" item="aid" open="(" separator="," close=")">
+                    #{aid}
+                </foreach>
+                )
+            </if>
+
+            <!-- 社团维度 -->
+            <if test="albumSearchRequest.includeCircleIds != null and albumSearchRequest.includeCircleIds.size() > 0">
+                AND aai.circle_id IN
+                <foreach collection="albumSearchRequest.includeCircleIds" item="cid" open="(" separator="," close=")">
+                    #{cid}
+                </foreach>
+            </if>
+            limit #{weightCount}
+        </where>
+    </select>
+    <select id="getHotRecommend">
+        SELECT aai.*, aai.hot_score
+        FROM ar_album_info aai
+        WHERE aai.is_deleted = 0
+          AND DATE(aai.created_at) = CURDATE()
+        ORDER BY aai.hot_score DESC
+        LIMIT 20;
+    </select>
+    <select id="monthSettlement" resultType="com.karson.common.model.AlbumInfo">
+        SELECT *
+        FROM ar_album_info
+        WHERE DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m')
+        order by hot_score desc
+        limit 100
     </select>
 </mapper>

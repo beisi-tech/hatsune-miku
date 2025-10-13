@@ -2,6 +2,7 @@ package com.karson.service.service;
 
 import com.karson.common.model.AlbumAuthor;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.karson.common.response.AlbumResponse;
 
 import java.util.List;
 
@@ -13,4 +14,6 @@ import java.util.List;
 public interface AlbumAuthorService extends IService<AlbumAuthor> {
 
     List<Integer> getAuthorListWithAlbumId(Integer albumId);
+
+    List<Integer> getAlbumsByAuthorIds(List<Integer> idList);
 }

@@ -33,4 +33,18 @@
                              favorite_count = favorite_count + #{value},
                              update_time = NOW()
     </update>
+    <update id="incrementPvCount">
+        INSERT INTO ar_action_counts (business_id, message_id, type, click_count,update_time)
+        VALUES (#{businessId}, #{messageId}, #{type}, #{value}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             click_count = click_count + #{value},
+                             update_time = NOW()
+    </update>
+    <update id="incrementPlayCount">
+        INSERT INTO ar_action_counts (business_id, message_id, type, play_count,update_time)
+        VALUES (#{businessId}, #{messageId}, #{type}, #{value}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             play_count = play_count + #{value},
+                             update_time = NOW()
+    </update>
 </mapper>

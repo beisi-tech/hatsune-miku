@@ -25,6 +25,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * @author ZKS
+ */
 @RestController
 @RequestMapping("/api/favorite")
 @Tag(name = "收藏管理接口")

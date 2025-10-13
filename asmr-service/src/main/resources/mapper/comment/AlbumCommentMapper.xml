@@ -41,7 +41,6 @@
         ORDER BY c.create_time desc
         LIMIT 0,5
     </select>
-    <!--张凯汕 2420710219-->
     <select id="selectByCursorMode" resultMap="CommentResponseMap">
         SELECT c.id, c.parent_id,c.root_id,c.message_id, c.content, c.user_id, c.status, c.create_time, c.is_top,
         u.nickname, u.avatar, c.like,

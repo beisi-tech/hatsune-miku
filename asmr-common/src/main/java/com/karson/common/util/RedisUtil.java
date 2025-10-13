@@ -1,16 +1,14 @@
 package com.karson.common.util;
 
 import jakarta.annotation.Resource;
-import org.springframework.data.redis.core.ListOperations;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.SetOperations;
-import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.data.redis.core.*;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Component
 public class RedisUtil {
@@ -19,7 +17,6 @@ public class RedisUtil {
     private RedisTemplate<String, Object> redisTemplate;
 
 //    private static RedisTemplate<String, Object> redisTemplate = SpringUtil.getBean("redisTemplate", RedisTemplate.class);
-
     // =============== common ==========================
     /**
      * 指定缓存失效时间
@@ -247,7 +244,25 @@ public class RedisUtil {
         SetOperations<String, Object> set = redisTemplate.opsForSet();
         set.add(key, value);
     }
-
+    /**
+     * setnx 操作（仅当 key 不存在时才设置值）
+     * @param key redis key
+     * @param value 值
+     * @param expireTime 过期时间（秒），传 <=0 表示不过期
+     * @return true 设置成功（之前不存在），false 设置失败（key 已存在）
+     */
+    public boolean setNx(String key, Object value, long expireTime) {
+        try {
+            if (expireTime > 0) {
+                return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(key, value, expireTime, TimeUnit.SECONDS));
+            } else {
+                return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(key, value));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
     /**
      * 集合获取
      * @param key string key
@@ -288,7 +303,29 @@ public class RedisUtil {
         ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
         zset.add(key, value, score);
     }
+    /**
+     * 批量添加有序集合元素（ZSet）
+     * @param key Redis 的 key
+     * @param valueScoreMap 元素及对应的分数 Map
+     *                      key = 成员对象，value = 分数
+     * @return 成功添加的元素数量
+     */
+    public long zAddBatch(String key, Map<Object, Double> valueScoreMap) {
+        if (valueScoreMap == null || valueScoreMap.isEmpty()) {
+            return 0;
+        }
 
+        ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
+        Set<ZSetOperations.TypedTuple<Object>> tuples = valueScoreMap.entrySet().stream()
+                .map(e -> new DefaultTypedTuple<>(e.getKey(), e.getValue()))
+                .collect(Collectors.toSet());
+
+        Long addedCount = zset.add(key, tuples);
+        return addedCount == null ? 0 : addedCount;
+    }
+    public Double zScore(String key, Integer entityId) {
+       return redisTemplate.opsForZSet().score(key, entityId);
+    }
 
     /**
      * 有序集合获取
@@ -367,11 +404,22 @@ public class RedisUtil {
     public void zRemove(String key, Object value) {
         redisTemplate.opsForZSet().remove(key, value);
     }
+
+    /**
+     * 增加或减少推荐分数（点赞/点踩等场景）
+     */
+    public void incrementScore(String key, Integer itemId, double delta) {
+        if (delta < 0) {
+            throw new RuntimeException("递增因子必须大于0");
+        }
+        redisTemplate.opsForZSet().incrementScore(key, itemId, delta);
+    }
     /**
      * 递增
      * @param key 键
      * @return long
      */
+
     public long incrAndCreate(String key){
         if (!exists(key)) {
             set(key, 1);

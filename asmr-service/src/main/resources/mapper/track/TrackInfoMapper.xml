@@ -58,4 +58,35 @@
         WHERE ati.album_id = #{albumId}
         order by ati.order_num
     </select>
+    <select id="getLastDayRecords" resultType="com.karson.common.model.TrackInfo">
+        SELECT id,
+               album_id,
+               track_title,
+               order_num,
+               cover_url,
+               media_duration,
+               status,
+               completed_view_rate,
+               created_at,
+               updated_at,
+               is_deleted
+        FROM ar_track_info
+        WHERE created_at >= NOW() - INTERVAL 1 DAY and is_deleted = 0
+    </select>
+    <select id="getTrackByAlbumId" resultType="com.karson.common.model.TrackInfo">
+        select id,
+               album_id,
+               track_title,
+               order_num,
+               cover_url,
+               media_duration,
+               status,
+               completed_view_rate,
+               created_at,
+               updated_at,
+               is_deleted
+        from ar_track_info
+        where is_deleted = 0
+          and album_id = #{albumId}
+    </select>
 </mapper>

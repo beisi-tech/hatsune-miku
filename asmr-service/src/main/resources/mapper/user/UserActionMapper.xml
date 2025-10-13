@@ -8,15 +8,34 @@
             <id property="id" column="id" />
             <result property="uid" column="uid" />
             <result property="messageId" column="message_id" />
-            <result property="source" column="source" />
             <result property="actionType" column="action_type" />
             <result property="status" column="status" />
             <result property="createTime" column="create_time" />
             <result property="updateTime" column="update_time" />
     </resultMap>
-
-    <sql id="Base_Column_List">
-        id,uid,message_id,source,action_type,status,
-        create_time,update_time
-    </sql>
+    <select id="getActiveUser" resultType="java.lang.Integer">
+        SELECT DISTINCT uid
+        FROM ar_user_action
+        WHERE status = 1
+          AND create_time >= DATE_SUB(NOW(), INTERVAL 6 MONTH);
+    </select>
+    <select id="getActionAlbumIds" resultType="java.lang.Integer">
+        SELECT distinct message_id
+        FROM ar_user_action
+        WHERE create_time >= DATE_SUB(NOW(), INTERVAL 1 HOUR) and status = 1
+    </select>
+    <select id="getDayActions" resultType="com.karson.common.model.ActionCounts">
+        SELECT
+            message_id,
+            SUM(CASE WHEN action_type = '0501' AND status = 1 THEN 1 ELSE 0 END) AS like_count,
+            SUM(CASE WHEN action_type = '0502' AND status = 1 THEN 1 ELSE 0 END) AS dislike_count,
+            SUM(CASE WHEN action_type = '0503' AND status = 1 THEN 1 ELSE 0 END) AS favorite_count,
+            SUM(CASE WHEN action_type = '0504' AND status = 1 THEN 1 ELSE 0 END) AS play_count,
+            SUM(CASE WHEN action_type = '0507' AND status = 1 THEN 1 ELSE 0 END) AS click_count
+        FROM ar_user_action
+        WHERE status = 1
+          AND create_time >= NOW() - INTERVAL 24 HOUR
+        GROUP BY message_id
+        limit 100
+    </select>
 </mapper>

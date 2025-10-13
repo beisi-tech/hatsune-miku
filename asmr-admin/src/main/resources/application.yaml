@@ -3,13 +3,12 @@ asmr:
   domain: #配合swagger使用 # 待部署域名
   image-path: F:/workspace/asmr/asmrimage/
 
-
-
-
-
 server:
-  # 端口
   port: 8082
+  servlet:
+    context-path: /         # 访问path
+  tomcat:
+    uri-encoding: UTF-8     # 默认编码格式
 
 ############## Sa-Token 配置 (文档: https://sa-token.cc) ##############
 sa-token:

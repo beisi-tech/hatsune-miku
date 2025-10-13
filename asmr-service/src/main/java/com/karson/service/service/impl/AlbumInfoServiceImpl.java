@@ -3,6 +3,7 @@ package com.karson.service.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.hash.Hash;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -14,21 +15,25 @@ import com.karson.common.request.AlbumRequest;
 import com.karson.common.request.AlbumSearchRequest;
 import com.karson.common.response.AlbumRJCode;
 import com.karson.common.response.AlbumResponse;
+import com.karson.common.response.AlbumTrackResponse;
+import com.karson.common.response.TrackResponse;
 import com.karson.common.util.AsmrUtil;
-import com.karson.service.dao.AlbumAuthorMapper;
-import com.karson.service.dao.AlbumTagsMapper;
+import com.karson.service.dao.*;
 import com.karson.service.service.*;
-import com.karson.service.dao.AlbumInfoMapper;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import javax.sound.midi.Track;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
 * @author ZKS
@@ -41,8 +46,6 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     @Autowired
     private AlbumInfoMapper albumInfoMapper;
     @Autowired
-    private AlbumStatService albumStatService;
-    @Autowired
     private AlbumTagsService albumTagsService;
     @Autowired
     private TagInfoService tagInfoService;
@@ -54,6 +57,13 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     private CirclesInfoService circlesInfoService;
     @Autowired
     private ActionCountsService actionCountsService;
+    @Autowired
+    private TrackInfoMapper trackInfoMapper;
+    @Autowired
+    private UserActionService userActionService;
+    @Autowired
+    private BehaviorWeightMapper behaviorWeightMapper;
+
     @Override
     public IPage<AlbumResponse> pageList(IPage<AlbumResponse> albumResponseIPage, AlbumSearchRequest albumSearchRequest) {
         return  albumInfoMapper.getPageList(albumResponseIPage,albumSearchRequest);
@@ -65,8 +75,6 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         AlbumInfo albumInfo = saveOrUpdateGenAlbumInfo(albumRequest);
         albumRequest.setId(albumInfo.getId());
         // 初始化专辑基础信息（播放量，订阅量等）
-        List<AlbumStat> albumStats = buildAlbumStats(albumInfo.getId());
-        albumStatService.saveBatch(albumStats);
         ActionCounts albumCount = new ActionCounts();
         albumCount.setType(BusinessConstants.BUSINESS_ALBUM);
         albumCount.setMessageId(albumRequest.getId());
@@ -146,10 +154,6 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     public void removeByAlbumId(Integer albumId) {
         // 删除元信息
         albumInfoMapper.deleteById(albumId);
-        // 删除统计数量
-        LambdaQueryWrapper<AlbumStat> albumStatLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        albumStatLambdaQueryWrapper.eq(AlbumStat::getAlbumId,albumId);
-        albumStatService.remove(albumStatLambdaQueryWrapper);
         // 删除关联点赞记录数
         LambdaQueryWrapper<ActionCounts> actionCountsQueryWrapper = new LambdaQueryWrapper<>();
         actionCountsQueryWrapper.eq(ActionCounts::getMessageId,albumId);
@@ -253,25 +257,138 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     }
 
     @Override
-    public List<AlbumRJCode> getAlbumRJCode() {
+    public List<AlbumRJCode> getAlbumRjCode() {
         return albumInfoMapper.getAlbumRJCode();
     }
 
-
-    public List<AlbumStat> buildAlbumStats(Integer id){
-        List<AlbumStat> albumStats = new ArrayList<>(4);
-        initStat(id,albumStats,Constants.PLAY_NUM_ALBUM);
-        initStat(id,albumStats,Constants.SUBSCRIBE_NUM_ALBUM);
-        initStat(id,albumStats, Constants.BUY_NUM_ALBUM);
-        initStat(id,albumStats,Constants.COMMENT_NUM_ALBUM);
-        return albumStats;
+    @Override
+    public List<Integer> getAlbumsByCircleIds(List<Integer> idList) {
+        LambdaQueryWrapper<AlbumInfo> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.in(AlbumInfo::getCircleId,idList);
+        queryWrapper.eq(AlbumInfo::getIsDeleted,false);
+        List<AlbumInfo> albumInfoList = list(queryWrapper);
+        return albumInfoList.stream().map(AlbumInfo::getId).toList();
     }
-    public void initStat(Integer id,List<AlbumStat> albumStats,String statType){
-        AlbumStat albumStat = new AlbumStat();
-        albumStat.setAlbumId(id);
-        albumStat.setStatType(statType);
-        albumStat.setStatNum(0);
-        albumStats.add(albumStat);
+
+    @Override
+    public void computedRate() {
+        List<TrackInfo> trackInfoList =  trackInfoMapper.getLastDayRecords();
+        // 获取当日数据有发生变动的作品
+        List<Integer> albumIds = trackInfoList.stream().map(TrackInfo::getAlbumId).toList();
+        // 重新计算该专辑的完播率
+        for (Integer albumId : albumIds) {
+            List<TrackInfo> trackInfos = trackInfoMapper.getTrackByAlbumId(albumId);
+            int size = trackInfos.size();
+            BigDecimal sum = trackInfos.stream()
+                    .map(TrackInfo::getCompletedViewRate)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal avg = size == 0
+                    ? BigDecimal.ZERO
+                    : sum.divide(BigDecimal.valueOf(size), 4, RoundingMode.HALF_UP);
+            LambdaUpdateWrapper<AlbumInfo> albumUpdateWrapper = new LambdaUpdateWrapper<>();
+            albumUpdateWrapper.eq(AlbumInfo::getId,albumId);
+            albumUpdateWrapper.eq(AlbumInfo::getIsDeleted,false);
+            albumUpdateWrapper.set(AlbumInfo::getCompleteRate,avg);
+            update(albumUpdateWrapper);
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void calculateHotValue() {
+        List<Integer> albumIds = userActionService.getActionAlbumIds();
+        if (albumIds.isEmpty()) {
+            return;
+        }
+
+        // 一次性查出所有行为统计（ActionCounts）
+        List<ActionCounts> actionCountsList = actionCountsService.list(
+                new LambdaQueryWrapper<ActionCounts>()
+                        .in(ActionCounts::getMessageId, albumIds)
+                        .eq(ActionCounts::getType, BusinessConstants.BUSINESS_ALBUM)
+        );
+        Map<Integer, ActionCounts> actionCountsMap = actionCountsList.stream()
+                .collect(Collectors.toMap(ActionCounts::getMessageId, a -> a));
+
+        // 一次性查出所有专辑信息（AlbumInfo）
+        List<AlbumInfo> albumInfoList = listByIds(albumIds);
+        Map<Integer, AlbumInfo> albumMap = albumInfoList.stream()
+                .collect(Collectors.toMap(AlbumInfo::getId, a -> a));
+
+        // 行为权重表只查一次（因为对所有专辑都一样）
+        List<BehaviorWeight> weights = behaviorWeightMapper.selectList(
+                new LambdaQueryWrapper<BehaviorWeight>().eq(BehaviorWeight::getIsDel, false)
+        );
+        Map<String, Double> weightMap = weights.stream()
+                .collect(Collectors.toMap(BehaviorWeight::getBehavior, BehaviorWeight::getWeight));
+
+        // 构建更新列表
+        List<AlbumInfo> updateList = new ArrayList<>();
+
+        for (Integer albumId : albumIds) {
+            ActionCounts actionCounts = actionCountsMap.get(albumId);
+            AlbumInfo albumInfo = albumMap.get(albumId);
+
+            if (actionCounts == null || albumInfo == null) {
+                continue; // 数据不完整跳过
+            }
+
+            double hotScore = computeHotScore(actionCounts, albumInfo, weightMap);
+            albumInfo.setHotScore(BigDecimal.valueOf(hotScore));
+            updateList.add(albumInfo);
+        }
+        // 批量更新
+        if (!updateList.isEmpty()) {
+            updateBatchById(updateList);
+        }
+    }
+    @Override
+    public double computeHotScore(ActionCounts actionCounts, AlbumInfo albumInfo, Map<String, Double> weightMap) {
+        // 各行为得分
+        double clickScore = actionCounts.getClickCount() * weightMap.getOrDefault(Constants.ACTION_CLICK, 0.50);
+        double favScore   = actionCounts.getFavoriteCount() * weightMap.getOrDefault(Constants.ACTION_FAV, 3.00);
+        double likeScore  = actionCounts.getLikeCount() * weightMap.getOrDefault(Constants.ACTION_GREAT, 1.00);
+        double playScore  = actionCounts.getPlayCount() * weightMap.getOrDefault(Constants.ACTION_PLAY, 1.00);
+
+        // 完播率加权
+        double completionRate = albumInfo.getCompleteRate() != null ? albumInfo.getCompleteRate().doubleValue() : 0.0;
+        double completionWeight = Math.pow(completionRate, 1.5);
+        double completeViewScore = actionCounts.getPlayCount() * completionWeight;
+
+        // 时间衰减因子（新内容加成）
+        long daysSinceCreated = ChronoUnit.DAYS.between(
+                albumInfo.getCreatedAt().toInstant(),
+                Instant.now()
+        );
+        double timeFactor = Math.max(0.1, 1.0 - (daysSinceCreated / 365.0));
+
+        // 最终热度值
+        return (clickScore + favScore + likeScore + playScore + completeViewScore) * timeFactor;
+    }
+
+    @Override
+    public List<AlbumResponse> getAlbumInfoByIds(List<Integer> ids) {
+        if (ids != null && ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return albumInfoMapper.getAlbumByIds(ids);
+    }
+
+    @Override
+    public AlbumTrackResponse getAlbumTrackById(Integer albumId) {
+        AlbumResponse allAlbumInfoById = albumInfoMapper.getAllAlbumInfoById(albumId);
+        AlbumTrackResponse albumTrackResponse = new AlbumTrackResponse();
+        albumTrackResponse.setTitle(allAlbumInfoById.getAlbumTitle());
+        albumTrackResponse.setId(allAlbumInfoById.getId());
+        albumTrackResponse.setCoverUrl(allAlbumInfoById.getCoverUrl());
+        List<TrackResponse> trackInfo = trackInfoMapper.getTrackInfo(albumId);
+        albumTrackResponse.setTrackInfo(trackInfo);
+        List<Integer> authorIds = albumAuthorService.getAuthorListWithAlbumId(albumId);
+        LambdaQueryWrapper<Author> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.in(Author::getId, authorIds);
+        List<Author> authors = authorService.list(queryWrapper);
+        albumTrackResponse.setAuthor(authors);
+        return albumTrackResponse;
     }
 
 }

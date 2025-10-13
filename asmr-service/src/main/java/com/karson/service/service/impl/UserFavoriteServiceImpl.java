@@ -54,6 +54,8 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
     @Autowired
     private UserActionService userActionService;
 
+
+
     /** Redis最多缓存200条数据 */
     private static final long CACHE_MAX_SIZE = 200;
 
@@ -266,8 +268,8 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
         }
         redisUtil.expire(key, RedisConfig.CACHE_TTL_SECONDS);
 
-        // 5. 返回当前页数据
-        int toIndex = Math.min(endIndex + 1, records.size()); // +1 因为 subList 是 [from, to)
+        // 5. 返回当前页数据  +1 因为 subList 是 [from, to)
+        int toIndex = Math.min(endIndex + 1, records.size());
         startIndex  = toIndex <= startIndex ? 0 : startIndex;
         albumPage.setRecords(records.subList(startIndex, toIndex));
 

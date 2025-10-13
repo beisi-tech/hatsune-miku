@@ -98,3 +98,10 @@ app:
             routingKey: stat
           - name: tag-status-queue
             routingKey: status
+      - name: action-exchange
+        type: direct
+        queues:
+          - name: action-queue
+            routingKey: action
+            dlxExchange: action-dlx-exchange
+            dlxRoutingKey: action-dlx-queue

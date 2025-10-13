@@ -41,7 +41,17 @@ public class ActionCounts implements Serializable {
      * 收藏数
      */
     private Integer favoriteCount;
-
+    /**
+     * 点击量
+     */
+    private Integer clickCount;
+    /**
+     * 播放量
+     */
+    private Integer playCount;
+    /**
+     * 完播数
+     */
     /**
      * 更新时间
      */

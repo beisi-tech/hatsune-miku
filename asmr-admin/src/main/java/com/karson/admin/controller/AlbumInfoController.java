@@ -29,6 +29,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * @author ZKS
+ */
 @RestController
 @RequestMapping("/api/album")
 @Tag(name = "专辑管理接口")
@@ -41,9 +44,9 @@ public class AlbumInfoController {
     @Autowired
     private AlbumTagsMapper albumTagsMapper;
     @Operation(summary = "分页列表")
-    @GetMapping("/list")
-    public CommonResult<IPage<AlbumResponse>> getList(@ModelAttribute @ParameterObject PageParamRequest pageParamRequest, @ModelAttribute @Validated @ParameterObject AlbumSearchRequest albumSearchRequest) {
-        IPage<AlbumResponse> albumResponseIPage = new Page<>(pageParamRequest.getCurrent(), pageParamRequest.getSize());
+    @PostMapping("/list")
+    public CommonResult<IPage<AlbumResponse>> getList(@RequestBody @Validated @ParameterObject AlbumSearchRequest albumSearchRequest) {
+        IPage<AlbumResponse> albumResponseIPage = new Page<>(albumSearchRequest.getCurrent(), albumSearchRequest.getSize());
         IPage<AlbumResponse> userCommonPage =  albumInfoService.pageList(albumResponseIPage,albumSearchRequest);
         return CommonResult.success(userCommonPage);
     }
@@ -96,9 +99,9 @@ public class AlbumInfoController {
     }
     @Operation(summary = "为管理端的虚拟选择器提供支持")
     @GetMapping("/getAlbumRJCode")
-    public CommonResult<List<AlbumRJCode>> getAlbumRJCode(){
-        List<AlbumRJCode> albumRJCodes =  albumInfoService.getAlbumRJCode();
-        return CommonResult.success(albumRJCodes);
+    public CommonResult<List<AlbumRJCode>> getAlbumRjCode(){
+        List<AlbumRJCode> albumRjCodes =  albumInfoService.getAlbumRjCode();
+        return CommonResult.success(albumRjCodes);
     }
 
 }

@@ -7,6 +7,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * @author ZKS
+ */
 @Data
 public class AlbumSearchRequest {
     @Schema(name = "current", example= Constants.DEFAULT_PAGE + "")
@@ -38,5 +41,8 @@ public class AlbumSearchRequest {
 
     @Schema(description="年龄分级")
     private AgeRating ageRating;
+
+    @Schema(description="排序类型")
+    private Integer orderType;
 }
 

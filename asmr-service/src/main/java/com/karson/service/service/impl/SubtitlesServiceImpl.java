@@ -1,5 +1,6 @@
 package com.karson.service.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.karson.common.model.Subtitles;
 import com.karson.service.service.SubtitlesService;
@@ -15,6 +16,13 @@ import org.springframework.stereotype.Service;
 public class SubtitlesServiceImpl extends ServiceImpl<SubtitlesMapper, Subtitles>
     implements SubtitlesService{
 
+    @Override
+    public Subtitles getSubtitleByTrackId(Integer trackId) {
+        LambdaQueryWrapper<Subtitles> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Subtitles::getTrackId, trackId);
+        Subtitles subTitle = getOne(queryWrapper);
+        return subTitle;
+    }
 }
 
 

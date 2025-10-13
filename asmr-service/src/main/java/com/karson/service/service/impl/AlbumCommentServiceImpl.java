@@ -208,6 +208,8 @@ public class AlbumCommentServiceImpl extends ServiceImpl<AlbumCommentMapper, Alb
         commentResponse.setMember(memberVo);
         ActionStatusVo actionStatus = actionService.getActionStatus(albumComment.getMessageId(), BusinessConstants.BUSINESS_COMMENT, commentResponse.getId());
         commentResponse.setUserActions(actionStatus);
+        commentResponse.setCreateTime(new Date());
+        commentResponse.setTimeDesc("刚刚");
         return commentResponse;
     }
 

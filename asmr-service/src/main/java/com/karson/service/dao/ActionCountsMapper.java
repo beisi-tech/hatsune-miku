@@ -16,6 +16,11 @@ public interface ActionCountsMapper extends BaseMapper<ActionCounts> {
     void incrementDisLikeCount(Integer messageId, Integer businessId, Long value, String type);
 
     void incrementFavCount(Integer messageId, Integer businessId, Long value, String type);
+
+    void incrementPvCount(Integer messageId, Integer businessId, Long value, String type);
+
+    void incrementPlayCount(Integer messageId, Integer businessId, Long value, String type);
+
 }
 
 

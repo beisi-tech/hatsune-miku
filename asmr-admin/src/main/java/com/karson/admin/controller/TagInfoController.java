@@ -9,6 +9,7 @@ import com.karson.common.request.PageParamRequest;
 import com.karson.common.request.TagRequest;
 import com.karson.common.response.CommonResult;
 import com.karson.common.response.TagResponse;
+import com.karson.common.vo.TagVo;
 import com.karson.service.dao.TagInfoMapper;
 import com.karson.service.service.TagInfoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -89,11 +90,11 @@ public class TagInfoController {
     }
     @Operation(summary = "根据专辑Id查找标签信息")
     @GetMapping("/getTagByAlbumId/{id}")
-    public CommonResult<List<TagResponse>> getTagByAlbumId(@PathVariable Integer id) {
+    public CommonResult<List<TagVo>> getTagByAlbumId(@PathVariable Integer id) {
         if (id != null && id < 0) {
             return CommonResult.failed("获取失败");
         }
-        List<TagResponse> tagResponseList = tagInfoMapper.getTagByAlbumId(id);
+        List<TagVo> tagResponseList = tagInfoMapper.getTagByAlbumId(id);
         return CommonResult.success(tagResponseList);
     }
 }

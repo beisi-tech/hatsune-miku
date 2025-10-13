@@ -1,19 +1,25 @@
 package com.karson.service.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.karson.common.constants.Constants;
 import com.karson.common.dto.rabbitmq.TagStatusMessageDTO;
 import com.karson.common.model.ActionCounts;
 import com.karson.common.model.ArAlbumTag;
+import com.karson.common.response.AlbumResponse;
+import com.karson.service.dao.AlbumInfoMapper;
 import com.karson.service.service.ActionCountsService;
+import com.karson.service.service.AlbumInfoService;
 import com.karson.service.service.AlbumTagsService;
 import com.karson.service.dao.AlbumTagsMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
 * @author ZKS
@@ -25,6 +31,10 @@ public class AlbumTagsServiceImpl extends ServiceImpl<AlbumTagsMapper, ArAlbumTa
     implements AlbumTagsService{
     @Autowired
     private ActionCountsService actionCountsService;
+    @Autowired
+    private AlbumTagsMapper albumTagsMapper;
+    @Autowired
+    private AlbumInfoMapper albumInfoMapper;
     @Override
     public void flushTagStatus(TagStatusMessageDTO message) {
         LambdaQueryWrapper<ArAlbumTag> albumTagQueryWrapper = new LambdaQueryWrapper<>();
@@ -72,6 +82,17 @@ public class AlbumTagsServiceImpl extends ServiceImpl<AlbumTagsMapper, ArAlbumTa
         return albumTagList.stream().map(ArAlbumTag::getTagId).toList();
     }
 
+    @Override
+    public List<Integer> getAlbumsByTagIds(List<Integer> idList) {
+        return albumTagsMapper.selectList(
+                        new QueryWrapper<ArAlbumTag>()
+                                .in("tag_id", idList)
+                                .ne("status", Constants.TAG_REJECT)
+                ).stream()
+                .map(ArAlbumTag::getAlbumId)
+                .distinct()
+                .toList();
+    }
     private void updateTagStatus(Integer albumId, Integer tagId, String tagStatus) {
         LambdaUpdateWrapper<ArAlbumTag> arAlbumTagLambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         arAlbumTagLambdaUpdateWrapper.eq(ArAlbumTag::getAlbumId,albumId);

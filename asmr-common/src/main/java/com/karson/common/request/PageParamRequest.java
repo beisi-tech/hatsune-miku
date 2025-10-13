@@ -4,6 +4,9 @@ import com.karson.common.constants.Constants;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+/**
+ * @author ZKS
+ */
 @Data
 public class PageParamRequest {
 

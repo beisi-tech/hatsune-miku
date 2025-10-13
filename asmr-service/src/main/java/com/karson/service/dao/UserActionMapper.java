@@ -1,7 +1,10 @@
 package com.karson.service.dao;
 
+import com.karson.common.model.ActionCounts;
 import com.karson.common.model.UserAction;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+
+import java.util.List;
 
 /**
 * @author ZKS
@@ -11,6 +14,11 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 */
 public interface UserActionMapper extends BaseMapper<UserAction> {
 
+    List<Integer> getActiveUser();
+
+    List<Integer> getActionAlbumIds();
+
+    List<ActionCounts> getDayActions();
 }
 
 

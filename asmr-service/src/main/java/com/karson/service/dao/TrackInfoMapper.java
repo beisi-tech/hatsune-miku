@@ -15,6 +15,10 @@ import java.util.List;
 public interface TrackInfoMapper extends BaseMapper<TrackInfo> {
 
     List<TrackResponse> getTrackInfo(Integer albumId);
+
+    List<TrackInfo> getLastDayRecords();
+
+    List<TrackInfo> getTrackByAlbumId(Integer albumId);
 }
 
 

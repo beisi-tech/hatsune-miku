@@ -3,6 +3,9 @@ package com.karson.common.response;
 import lombok.Data;
 
 import java.util.List;
+/**
+ * @author ZKS
+ */
 @Data
 public class RepliesResponse {
 

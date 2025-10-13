@@ -14,46 +14,23 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
-@Component
-public class DislikeStatisticService implements IStatisticService {
-
-
-    private final ConcurrentHashMap<StaticMessage, LongAdder> dislikeCountMap = new ConcurrentHashMap<>();
+/**
+ * 点踩策略
+ * @author ZKS
+ */
+@Component("dislike")
+public class DislikeStatisticService extends AbstractStatisticService {
 
     @Autowired
     private ActionCountsMapper actionCountsMapper;
-    // albumId + tagId 组合 key
-    /**
-     * 增加或减少点赞数
-     *
-     * @param messageId  实体id
-     * @param businessId 业务id
-     * @param delta      正数增加，负数减少
-     * @param entityType 业务类型
-     */
 
     @Override
-    public void changeCount(Integer messageId, Integer businessId, Integer delta, String entityType) {
-        StaticMessage key = new StaticMessage(messageId, businessId, entityType);
-        // 如果 key 不存在就初始化一个 LongAdder
-        dislikeCountMap.computeIfAbsent(key, k -> new LongAdder())
-                .add(delta);
+    protected void flushToDatabase(StaticMessage key, long count) {
+        actionCountsMapper.incrementDisLikeCount(
+                key.getMessageId(),
+                key.getBusinessId(),
+                count,
+                key.getType()
+        );
     }
-
-    @Override
-    public void flushToDatabase() {
-        for (Map.Entry<StaticMessage, LongAdder> entry : dislikeCountMap.entrySet()) {
-            StaticMessage key = entry.getKey();
-            long count = entry.getValue().sum();
-            // 把累积的增量写入数据库 如果当前没有改记录则会往数据库新增记录并写入增量数据
-            actionCountsMapper.incrementDisLikeCount(
-                    key.getMessageId(),
-                    key.getBusinessId(),
-                    count,
-                    key.getType()
-            );
-        }
-        dislikeCountMap.clear(); // 清空内存里的增量
-    }
-
 }

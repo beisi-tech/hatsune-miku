@@ -19,8 +19,8 @@ public class Constants {
     public static final String DATE_FORMAT_START_PEREND = "00:00:00";
     public static final String DATE_FORMAT_END_PEREND = "23:59:59";
     public static final String DATE_FORMAT_HHMM = "yyyy-MM-dd HH:mm";
-
-
+    // 音乐播放区间分区
+    public static final int STEP = 10;
     //默认分页
     public static final int DEFAULT_PAGE = 1;
 
@@ -43,10 +43,18 @@ public class Constants {
     public static final String BUY_NUM_ALBUM ="0403";  // 购买量
     public static final String COMMENT_NUM_ALBUM ="0404";  // 评论数
 
-    //点赞数 0501-点赞 0502"-点踩 0503 收藏
-    public static final String ACTION_GREAT ="0501";
-    public static final String ACTION_LESS ="0502";
-    public static final String ACTION_FAV ="0503";
+    /**
+     * 用户行为动作类型常量
+     * <p>
+     * 点赞、点踩、收藏、播放时长、标签搜索、标签永久排除（黑名单）。
+     */
+    public static final String ACTION_GREAT = "0501";
+    public static final String ACTION_LESS = "0502";
+    public static final String ACTION_FAV = "0503";
+    public static final String ACTION_PLAY = "0504";
+    public static final String ACTION_TAG_SEARCH = "0505";
+    public static final String ACTION_TAG_BLACKLIST = "0506";
+    public static final String ACTION_CLICK = "0507";
 
     //标签状态
     public static final String TAG_NORMAL ="0601";
@@ -67,5 +75,10 @@ public class Constants {
 
     public static final String WORK_COUNT_ADD="add";
     public static final String WORK_COUNT_DELETE="delete";
+
+    //不同时间维度
+    public static final String TERM_DAY="day";
+    public static final String TERM_WEEK="week";
+    public static final String TERM_MONTH="month";
 
 }
