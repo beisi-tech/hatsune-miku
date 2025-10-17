@@ -3,15 +3,17 @@ package com.karson.admin;
 import com.karson.common.enums.AgeRating;
 import com.karson.common.request.AlbumRequest;
 import com.karson.service.service.AlbumInfoService;
+import lombok.extern.log4j.Log4j2;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-
+@Log4j2
 @SpringBootTest
 public class AlbumBatchInsertTest {
 
@@ -105,5 +107,21 @@ public class AlbumBatchInsertTest {
         List<Integer> range = IntStream.rangeClosed(start, end).boxed().collect(Collectors.toList());
         Collections.shuffle(range, random);
         return range.subList(0, n);
+    }
+    @Test
+    public void getHotRankTest(){
+        long start = System.currentTimeMillis();
+        LocalDateTime startTime = LocalDateTime.now();
+        log.info("【HotValue定时任务】开始执行：{}", startTime);
+
+        try {
+            albumInfoService.calculateHotValue();
+            long end = System.currentTimeMillis();
+            LocalDateTime endTime = LocalDateTime.now();
+            log.info("【HotValue定时任务】执行结束：{}，耗时：{} ms", endTime, (end - start));
+        } catch (Exception e) {
+            log.error("【HotValue定时任务】执行异常：", e);
+        }
+
     }
 }

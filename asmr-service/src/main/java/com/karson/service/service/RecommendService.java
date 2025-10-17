@@ -34,4 +34,6 @@ public interface RecommendService {
     PageVo<AlbumResponse> getHotRecommendList(String period, PageParamRequest pageParamRequest);
 
     void monthSettlement();
+
+    PageVo<AlbumResponse> getAllHotRank(PageParamRequest pageParamRequest);
 }

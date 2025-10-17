@@ -7,8 +7,11 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.karson.common.config.redis.RedisConfig;
 import com.karson.common.constants.BusinessConstants;
 import com.karson.common.constants.Constants;
+import com.karson.common.dto.TopKDTO;
 import com.karson.common.exception.AsmrException;
 import com.karson.common.model.*;
 import com.karson.common.request.AlbumRequest;
@@ -18,6 +21,8 @@ import com.karson.common.response.AlbumResponse;
 import com.karson.common.response.AlbumTrackResponse;
 import com.karson.common.response.TrackResponse;
 import com.karson.common.util.AsmrUtil;
+import com.karson.common.util.RedisUtil;
+import com.karson.common.vo.HotWorkVo;
 import com.karson.service.dao.*;
 import com.karson.service.service.*;
 import org.jetbrains.annotations.NotNull;
@@ -28,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.sound.midi.Track;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -60,9 +66,9 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     @Autowired
     private TrackInfoMapper trackInfoMapper;
     @Autowired
-    private UserActionService userActionService;
-    @Autowired
     private BehaviorWeightMapper behaviorWeightMapper;
+    @Autowired
+    private RedisUtil redisUtil;
 
     @Override
     public IPage<AlbumResponse> pageList(IPage<AlbumResponse> albumResponseIPage, AlbumSearchRequest albumSearchRequest) {
@@ -273,7 +279,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     @Override
     public void computedRate() {
         List<TrackInfo> trackInfoList =  trackInfoMapper.getLastDayRecords();
-        // 获取当日数据有发生变动的作品
+        // 获取半小时数据有发生变动的作品
         List<Integer> albumIds = trackInfoList.stream().map(TrackInfo::getAlbumId).toList();
         // 重新计算该专辑的完播率
         for (Integer albumId : albumIds) {
@@ -294,56 +300,47 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void calculateHotValue() {
-        List<Integer> albumIds = userActionService.getActionAlbumIds();
-        if (albumIds.isEmpty()) {
-            return;
-        }
-
-        // 一次性查出所有行为统计（ActionCounts）
-        List<ActionCounts> actionCountsList = actionCountsService.list(
-                new LambdaQueryWrapper<ActionCounts>()
-                        .in(ActionCounts::getMessageId, albumIds)
-                        .eq(ActionCounts::getType, BusinessConstants.BUSINESS_ALBUM)
-        );
-        Map<Integer, ActionCounts> actionCountsMap = actionCountsList.stream()
-                .collect(Collectors.toMap(ActionCounts::getMessageId, a -> a));
-
-        // 一次性查出所有专辑信息（AlbumInfo）
-        List<AlbumInfo> albumInfoList = listByIds(albumIds);
-        Map<Integer, AlbumInfo> albumMap = albumInfoList.stream()
-                .collect(Collectors.toMap(AlbumInfo::getId, a -> a));
-
+        TopKDTO topK = new TopKDTO(100, new PriorityQueue<HotWorkVo>(100, Comparator.comparing(HotWorkVo::getHot)));
+        int limit = 1000;
         // 行为权重表只查一次（因为对所有专辑都一样）
         List<BehaviorWeight> weights = behaviorWeightMapper.selectList(
                 new LambdaQueryWrapper<BehaviorWeight>().eq(BehaviorWeight::getIsDel, false)
         );
         Map<String, Double> weightMap = weights.stream()
                 .collect(Collectors.toMap(BehaviorWeight::getBehavior, BehaviorWeight::getWeight));
+        Integer id = 0;
+        LambdaQueryWrapper<ActionCounts> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.gt(ActionCounts::getId,id);
+        queryWrapper.eq(ActionCounts::getType,BusinessConstants.BUSINESS_ALBUM);
+        queryWrapper.last("limit " + limit);
+        List<ActionCounts> albumList = actionCountsService.list(queryWrapper);
+        while (!albumList.isEmpty()) {
+            albumList.forEach(albumStat -> {
+                double hotScore = computeHotScore(albumStat, weightMap);
+                HotWorkVo hotWorkVo = new HotWorkVo(hotScore, albumStat.getMessageId());
+                topK.add(hotWorkVo);
+            });
+            // 获取全站的下一批进行处理
+            id = albumList.get(albumList.size() - 1).getId();
+            albumList = actionCountsService.list(queryWrapper.gt(ActionCounts::getId,id));
+        }
+        byte[] key = RedisConfig.HOT_RANK.getBytes(StandardCharsets.UTF_8);
+        List<HotWorkVo> hotWorkVos = topK.get();
+        Double minHot = hotWorkVos.get(0).getHot();
 
-        // 构建更新列表
-        List<AlbumInfo> updateList = new ArrayList<>();
 
-        for (Integer albumId : albumIds) {
-            ActionCounts actionCounts = actionCountsMap.get(albumId);
-            AlbumInfo albumInfo = albumMap.get(albumId);
-
-            if (actionCounts == null || albumInfo == null) {
-                continue; // 数据不完整跳过
+        redisUtil.executePipeline(connection -> {
+            for (HotWorkVo hotWork : hotWorkVos) {
+                Double hot = hotWork.getHot();
+                byte[] member = String.valueOf(hotWork.getAlbumId()).getBytes(StandardCharsets.UTF_8);
+                connection.zAdd(key, hot, member);
             }
-
-            double hotScore = computeHotScore(actionCounts, albumInfo, weightMap);
-            albumInfo.setHotScore(BigDecimal.valueOf(hotScore));
-            updateList.add(albumInfo);
-        }
-        // 批量更新
-        if (!updateList.isEmpty()) {
-            updateBatchById(updateList);
-        }
+        });
+        redisUtil.removeRangeByScore(RedisConfig.HOT_RANK,minHot,0);
     }
     @Override
-    public double computeHotScore(ActionCounts actionCounts, AlbumInfo albumInfo, Map<String, Double> weightMap) {
+    public double computeHotScore(ActionCounts actionCounts,Map<String, Double> weightMap) {
         // 各行为得分
         double clickScore = actionCounts.getClickCount() * weightMap.getOrDefault(Constants.ACTION_CLICK, 0.50);
         double favScore   = actionCounts.getFavoriteCount() * weightMap.getOrDefault(Constants.ACTION_FAV, 3.00);
@@ -351,19 +348,18 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         double playScore  = actionCounts.getPlayCount() * weightMap.getOrDefault(Constants.ACTION_PLAY, 1.00);
 
         // 完播率加权
-        double completionRate = albumInfo.getCompleteRate() != null ? albumInfo.getCompleteRate().doubleValue() : 0.0;
+        double completionRate = actionCounts.getCompleteRate() != null ? actionCounts.getCompleteRate().doubleValue() : 0.0;
         double completionWeight = Math.pow(completionRate, 1.5);
         double completeViewScore = actionCounts.getPlayCount() * completionWeight;
 
         // 时间衰减因子（新内容加成）
         long daysSinceCreated = ChronoUnit.DAYS.between(
-                albumInfo.getCreatedAt().toInstant(),
+                actionCounts.getCreateTime().toInstant(),
                 Instant.now()
         );
         double timeFactor = Math.max(0.1, 1.0 - (daysSinceCreated / 365.0));
-
         // 最终热度值
-        return (clickScore + favScore + likeScore + playScore + completeViewScore) * timeFactor;
+        return Math.floor((clickScore + favScore + likeScore + playScore + completeViewScore) * timeFactor);
     }
 
     @Override

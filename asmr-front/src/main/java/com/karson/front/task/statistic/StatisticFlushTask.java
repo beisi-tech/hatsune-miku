@@ -1,4 +1,4 @@
-package com.karson.admin.task;
+package com.karson.front.task.statistic;
 
 import com.karson.service.service.impl.*;
 import org.springframework.beans.factory.annotation.Autowired;

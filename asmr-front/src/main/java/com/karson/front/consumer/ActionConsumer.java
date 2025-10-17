@@ -1,14 +1,11 @@
 package com.karson.front.consumer;
 
 import com.karson.common.config.rabbitmq.RabbitConfig;
-import com.karson.common.dto.rabbitmq.StatisticMessageDTO;
 import com.karson.common.exception.AsmrException;
 import com.karson.common.model.UserEntityWeight;
-import com.karson.service.service.IStatisticService;
 import com.karson.service.service.UserEntityWeightService;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

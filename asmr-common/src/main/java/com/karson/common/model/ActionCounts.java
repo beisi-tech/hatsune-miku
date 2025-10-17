@@ -1,9 +1,11 @@
 package com.karson.common.model;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Date;
 import lombok.Data;
 
@@ -14,6 +16,9 @@ import lombok.Data;
 @TableName(value ="ar_action_counts")
 @Data
 public class ActionCounts implements Serializable {
+
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
     /**
      * 业务ID，用于区分不同业务下的子业务场景
      */
@@ -50,8 +55,13 @@ public class ActionCounts implements Serializable {
      */
     private Integer playCount;
     /**
-     * 完播数
+     * 完播率
      */
+    private BigDecimal completeRate;
+    /**
+     * 创建时间
+     */
+    private Date createTime;
     /**
      * 更新时间
      */

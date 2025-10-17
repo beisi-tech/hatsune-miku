@@ -42,7 +42,7 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
 
     void calculateHotValue();
 
-    double computeHotScore(ActionCounts actionCounts, AlbumInfo albumInfo, Map<String, Double> weightMap);
+    double computeHotScore(ActionCounts actionCounts, Map<String, Double> weightMap);
 
     List<AlbumResponse> getAlbumInfoByIds(List<Integer> ids);
 

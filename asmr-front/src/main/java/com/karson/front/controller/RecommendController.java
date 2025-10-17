@@ -22,10 +22,16 @@ import java.util.List;
 public class RecommendController {
     @Autowired
     private RecommendService recommendService;
-    @Operation(summary = "热门推荐")
+    @Operation(summary = "时间维度榜")
     @GetMapping("/hot/{period}")
     public CommonResult<PageVo<AlbumResponse>> getHotRecommendList(@PathVariable String period, @ModelAttribute @ParameterObject PageParamRequest pageParamRequest) {
         PageVo<AlbumResponse> albumResponses = recommendService.getHotRecommendList(period,pageParamRequest);
+        return CommonResult.success(albumResponses);
+    }
+    @Operation(summary = "全站热门推荐榜")
+    @GetMapping("/hot/all")
+    public CommonResult<PageVo<AlbumResponse>> getHotRecommendListAll(@ModelAttribute @ParameterObject PageParamRequest pageParamRequest) {
+        PageVo<AlbumResponse> albumResponses = recommendService.getAllHotRank(pageParamRequest);
         return CommonResult.success(albumResponses);
     }
 }

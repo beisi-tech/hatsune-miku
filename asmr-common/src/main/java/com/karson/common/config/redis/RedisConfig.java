@@ -39,6 +39,7 @@ public class RedisConfig {
     public static final String IS_COMPUTED = "computed:";
     /** 时间维度热门内容 */
     public static final String HOT_ALBUMS = "hot:albums:";
+    public static final String HOT_RANK = "hot:rank";
 
 
     public static final long CACHE_TTL_SECONDS = 3600;

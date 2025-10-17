@@ -254,7 +254,7 @@ public class RecommendServiceImpl implements RecommendService {
                 continue;
             }
 
-            double hotScore = albumInfoService.computeHotScore(actionCount, albumInfo, weightMap);
+            double hotScore = albumInfoService.computeHotScore(actionCount, weightMap);
             hotAlbums.put(albumId, hotScore);
         }
 
@@ -380,5 +380,30 @@ public class RecommendServiceImpl implements RecommendService {
         }
         // 3. 存入 Redis ZSet（按热度排序）
         redisUtil.zAddBatch(key, hotAlbums);
+    }
+
+    @Override
+    public PageVo<AlbumResponse> getAllHotRank(PageParamRequest pageParamRequest) {
+        String key = RedisConfig.HOT_RANK;
+        int startIndex = (pageParamRequest.getCurrent() - 1) * pageParamRequest.getSize();
+        PageVo<AlbumResponse> pageVo = new PageVo<>();
+        pageVo.setCurrent(pageParamRequest.getCurrent());
+        pageVo.setSize(pageParamRequest.getSize());
+        if (redisUtil.exists(key)) {
+            long size = redisUtil.size(key);
+            if (startIndex >= size) {
+                throw new AsmrException("分页参数异常");
+            }
+            Set<Object> page = redisUtil.getPage(key, pageParamRequest.getCurrent(), pageParamRequest.getSize());
+            List<Integer> ids = page.stream()
+                    .map(Object::toString)
+                    .map(Integer::valueOf)
+                    .toList();
+            pageVo.setTotal(size);
+            pageVo.setPages((int) ((size + pageParamRequest.getSize() - 1) / pageParamRequest.getSize()));
+            List<AlbumResponse> albumInfoByIds = albumInfoService.getAlbumInfoByIds(ids);
+            pageVo.setRecords(albumInfoByIds);
+        }
+        return pageVo;
     }
 }

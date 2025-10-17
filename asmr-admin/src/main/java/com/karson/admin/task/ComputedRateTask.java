@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 public class ComputedRateTask {
     @Autowired
     private AlbumInfoService albumInfoService;
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = "0 0/30 * * * ?")
     public void computedRate() {
         try {
             albumInfoService.computedRate();

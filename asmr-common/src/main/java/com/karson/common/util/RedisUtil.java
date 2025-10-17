@@ -1,6 +1,7 @@
 package com.karson.common.util;
 
 import jakarta.annotation.Resource;
+import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.*;
 import org.springframework.stereotype.Component;
 
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Component
@@ -35,7 +37,16 @@ public class RedisUtil {
             return false;
         }
     }
-
+    /**
+     * 通用 Pipeline 执行器
+     * @param callback 回调函数，内部通过 connection 执行 Redis 操作
+     */
+    public void executePipeline(Consumer<RedisConnection> callback) {
+        redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            callback.accept(connection);
+            return null;
+        });
+    }
     /**
      * 根据key 获取过期时间
      * @param key 键 不能为null
@@ -395,6 +406,17 @@ public class RedisUtil {
     public void removeRange(String key, long start, long end) {
         ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
         zset.removeRange(key, start, end);
+    }
+
+    /**
+     * 移除 ZSet 中 min — max 区间的元素
+     * @param key
+     * @param min
+     * @param max
+     */
+    public void removeRangeByScore(String key, double min, double max) {
+        ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
+        zset.removeRangeByScore(key,min,max);
     }
     /**
      * 移除 ZSet 中下标区间的元素（可用于限制长度，删除最旧的数据）
