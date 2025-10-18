@@ -69,6 +69,8 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     private BehaviorWeightMapper behaviorWeightMapper;
     @Autowired
     private RedisUtil redisUtil;
+    @Autowired
+    private PersonalizedPushService personalizedPushService;
 
     @Override
     public IPage<AlbumResponse> pageList(IPage<AlbumResponse> albumResponseIPage, AlbumSearchRequest albumSearchRequest) {
@@ -90,6 +92,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         albumCount.setDislikeCount(0);
         albumCount.setLikeCount(0);
         actionCountsService.save(albumCount);
+        personalizedPushService.pushLabelStockIn(albumRequest);
     }
 
     /**

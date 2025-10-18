@@ -1,31 +1,34 @@
 package com.karson.service.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.karson.common.config.rabbitmq.RabbitConfig;
 import com.karson.common.config.redis.RedisConfig;
+import com.karson.common.dto.rabbitmq.UserModelDTO;
 import com.karson.common.enums.EntityType;
 import com.karson.common.exception.AsmrException;
 import com.karson.common.exception.ExceptionCodeEnum;
 import com.karson.common.model.BehaviorWeight;
 import com.karson.common.model.UserEntityWeight;
+import com.karson.common.request.UserActionRequest;
 import com.karson.common.response.AlbumResponse;
 import com.karson.common.response.AuthorResponse;
-import com.karson.common.response.TagResponse;
 import com.karson.common.util.AsmrUtil;
 import com.karson.common.util.RedisUtil;
-import com.karson.common.vo.CircleVo;
 import com.karson.common.vo.TagVo;
 import com.karson.service.dao.AlbumInfoMapper;
 import com.karson.service.service.BehaviorWeightService;
 import com.karson.service.service.UserEntityWeightService;
 import com.karson.service.dao.UserEntityWeightMapper;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
 * @author ZKS
@@ -41,103 +44,103 @@ public class UserEntityWeightServiceImpl extends ServiceImpl<UserEntityWeightMap
     private RedisUtil redisUtil;
     @Autowired
     private AlbumInfoMapper albumInfoMapper;
-    @Autowired
-    private RabbitTemplate rabbitTemplate;
-
-    private static final Integer CACHE_SIZE = 500;
-    private static final double LAMBDA = 0.0000001;
-    @Override
-    public void computedWeight(Integer uid, String actionType, Integer messageId, boolean hasAction) {
-        if (uid == null){
-            throw new AsmrException(ExceptionCodeEnum.UNAUTHORIZED);
-        }
-        // 获取操作对应权重值
-        BehaviorWeight weightByAction = behaviorWeightService.getBehaviorWeightByAction(actionType);
-        if (weightByAction == null){
-            return;
-        }
-        AlbumResponse albumResponse = albumInfoMapper.getAllAlbumInfoById(messageId);
-        List<TagVo> tagList = albumResponse.getTags();
-        CircleVo circleVo = albumResponse.getCircleVo();
-        List<AuthorResponse> authorList = albumResponse.getAuthorId();
-        List<Integer> tagIds = tagList.stream().map(TagVo::getId).toList();
-        Integer circleId = circleVo.getCircleId();
-        List<Integer> authorIds = authorList.stream().map(AuthorResponse::getId).toList();
-        double weight = hasAction ? weightByAction.getWeight() * -1 : weightByAction.getWeight();
-        List<UserEntityWeight> userEntityWeightList = new ArrayList<>();
-        if (!tagList.isEmpty()){
-            createWeight(userEntityWeightList, EntityType.TAG,tagIds,weight,uid);
-        }
-        if (!authorList.isEmpty()){
-            createWeight(userEntityWeightList, EntityType.AUTHOR,authorIds,weight,uid);
-        }
-        if (circleId != null){
-            createWeight(userEntityWeightList,EntityType.CIRCLE,List.of(circleId),weight,uid);
-        }
-        rabbitTemplate.convertAndSend(RabbitConfig.ACTION_EXCHANGE,
-                RabbitConfig.ROUTING_KEY_ACTION,
-                userEntityWeightList);
-
-    }
-    public void createWeight(List<UserEntityWeight> userEntityWeightList, EntityType entityType, List<Integer> entityIds,Double weight,Integer uid) {
+    @Transactional(rollbackFor = Exception.class)
+    public void createWeight(EntityType entityType, List<Integer> entityIds, Double weight, Integer uid) {
         String weightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + entityType.getCode();
+        List<UserEntityWeight> userEntityWeightList = new ArrayList<>();
+
+        // 构建待处理权重对象
         entityIds.forEach(id -> {
+            // 数位拼接主键Id，避免查询时回表
             long lid = AsmrUtil.generateId(uid, entityType.getCode(), id);
-            UserEntityWeight userEntityWeight = updateEntityWeight(lid,weightKey, id, weight, LAMBDA);
+            UserEntityWeight userEntityWeight = updateEntityWeight(lid, id, weight);
             userEntityWeight.setEntityType(entityType.getCode());
             userEntityWeight.setUid(uid);
             userEntityWeight.setId(lid);
             userEntityWeightList.add(userEntityWeight);
         });
-    }
-    public UserEntityWeight updateEntityWeight(long lid, String key, Integer entityId, double deltaW, double lambda) {
-        long now = System.currentTimeMillis();
-        String tsKey = key + ":ts";
-        // 冷门 hash 缓存
-        String coldHashKey = key + ":cold";
 
-        // 1. 尝试从 zset Top 500 获取
-        Double oldScore = redisUtil.zScore(key, entityId);
-        Long lastUpdate = (Long) redisUtil.hmGet(tsKey, entityId.toString());
+        // 1. 获取 Redis 当前最小权重
+        Map<Object, Double> latest = redisUtil.getLatest(weightKey, 20);
+        double minScore = latest.isEmpty() ? 0 : (double) latest.get(latest.size() - 1);
+        // 2. 批量处理 userEntityWeightList
+        redisUtil.executePipeline(connection -> {
+            for (UserEntityWeight userEntityWeight : userEntityWeightList) {
+                String member = userEntityWeight.getEntityId().toString();
+                Double oldScore = redisUtil.zScore(weightKey, Integer.valueOf(member));
 
-        if (oldScore == null || lastUpdate == null) {
-            // 2. 冷门 hash 里查
-            Object coldCache = redisUtil.hmGet(coldHashKey, entityId.toString());
-            if (coldCache != null) {
-                oldScore = (Double) coldCache;
-                lastUpdate = now;
-            } else {
-                // 3. 回源 DB
-                UserEntityWeight historyWeight = getById(lid);
-                oldScore = historyWeight != null ? historyWeight.getWeight() : 0.0;
-                lastUpdate = historyWeight != null ? historyWeight.getLastUpdate() : now;
-                // 写入冷门 hash，短 TTL 5 分钟
-                redisUtil.hmSet(coldHashKey, entityId.toString(), oldScore);
-                redisUtil.expire(coldHashKey,600);
+                if (oldScore != null) {
+                    // 已存在，直接更新权重
+                    connection.zAdd(weightKey.getBytes(), userEntityWeight.getWeight(), member.getBytes());
+                } else {
+                    // 不存在，只有比最小权重大才插入
+                    if (userEntityWeight.getWeight() > minScore) {
+                        connection.zAdd(weightKey.getBytes(), userEntityWeight.getWeight(), member.getBytes());
+                    }
+                }
             }
+        });
+
+        // 3. 裁剪 ZSet，保留前 20 条最高权重
+        long size = redisUtil.size(weightKey);
+        if (size > 20) {
+            // 删除分数最小的部分
+            redisUtil.removeRange(weightKey, 0, size - 21);
         }
 
-        // 4. 衰减计算
-        long dt = now - lastUpdate;
-        double decayedScore = oldScore * Math.exp(-lambda * dt);
-        double newScore = decayedScore + deltaW;
-
-        redisUtil.zAdd(key, entityId, newScore);
-        redisUtil.hmSet(tsKey, entityId.toString(), now);
-        if (redisUtil.size(key) > CACHE_SIZE) {
-            redisUtil.removeRange(key, 0, redisUtil.size(key) - CACHE_SIZE - 1);
+        // 4. 保存数据库
+        saveOrUpdateBatch(userEntityWeightList);
+    }
+    public UserEntityWeight updateEntityWeight(long lid, Integer entityId, double deltaW) {
+        UserEntityWeight userEntityWeight = getById(lid);
+        if (userEntityWeight == null) {
+            userEntityWeight = new UserEntityWeight();
         }
-        // 6. 返回结果对象
-        UserEntityWeight userEntityWeight = new UserEntityWeight();
-        userEntityWeight.setWeight(newScore);
         userEntityWeight.setEntityId(entityId);
-        userEntityWeight.setLastUpdate(now);
+        userEntityWeight.setWeight(
+                BigDecimal.valueOf(userEntityWeight.getWeight() + deltaW)
+                        .setScale(2, RoundingMode.HALF_UP)
+                        .doubleValue()
+        );
         return userEntityWeight;
     }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean asyncCache(List<UserEntityWeight> userEntityWeightList) {
-        return saveOrUpdateBatch(userEntityWeightList);
+    public void updateUserInterestWeight(UserModelDTO userModelDTO) {
+        if (userModelDTO == null) {
+            return;
+        }
+        Integer uid = userModelDTO.getUid();
+        if (uid == null){
+            throw new AsmrException(ExceptionCodeEnum.UNAUTHORIZED);
+        }
+        UserActionRequest userAction = userModelDTO.getUserAction();
+        // 获取操作对应权重值
+        BehaviorWeight weightByAction = behaviorWeightService.getBehaviorWeightByAction(userAction.getActionType());
+        if (weightByAction == null){
+            return;
+        }
+        // 从数据库中获取，不再依靠前端传参
+        AlbumResponse allAlbumInfoById = albumInfoMapper.getAllAlbumInfoById(userAction.getMessageId());
+        if (allAlbumInfoById == null) {
+            throw new AsmrException("没有找到该专辑");
+        }
+        List<Integer> tagList = allAlbumInfoById.getTags().stream().map(TagVo::getId).toList();
+        List<Integer> authorList = allAlbumInfoById.getAuthorId().stream().map(AuthorResponse::getId).toList();
+        Integer circleId = allAlbumInfoById.getCircleVo().getCircleId();
+        Boolean hasAction = userModelDTO.getHasAction();
+        double weight = hasAction ? weightByAction.getWeight() * -1 : weightByAction.getWeight();
+
+        if (!tagList.isEmpty()){
+            createWeight(EntityType.TAG,tagList,weight,uid);
+        }
+        if (!authorList.isEmpty()){
+            createWeight(EntityType.AUTHOR,authorList,weight,uid);
+        }
+        if (circleId != null){
+            createWeight(EntityType.CIRCLE,List.of(circleId),weight,uid);
+        }
     }
 
 }

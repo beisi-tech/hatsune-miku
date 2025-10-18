@@ -6,11 +6,16 @@ import lombok.Setter;
 import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.config.RetryInterceptorBuilder;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.config.ConfigurableBeanFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Scope;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,113 +23,108 @@ import java.util.List;
 /**
  * @author ZKS
  */
-@Setter
-@Getter
+
 @Configuration
-@ConditionalOnProperty(
-        name = "app.rabbit.enabled",
-        havingValue = "true",
-        matchIfMissing = false
-)
-@ConfigurationProperties(prefix = "app.rabbit")
 public class RabbitConfig {
 
-    // --- 默认交换机和队列 ---
-    public static final String EXCHANGE = "tag-exchange";
+    @Value("${spring.rabbitmq.host}")
+    private String host;
+
+    @Value("${spring.rabbitmq.port}")
+    private int port;
+
+    @Value("${spring.rabbitmq.username}")
+    private String username;
+
+    @Value("${spring.rabbitmq.password}")
+    private String password;
+
+    public static final String FANOUT_EXCHANGE="fanoutExchange";
     public static final String ACTION_EXCHANGE = "action-exchange";
+
     public static final String ACTION_QUEUE = "action-queue";
-    public static final String ROUTING_KEY_ACTION = "action";
-    public static final String QUEUE_TAG_STAT = "tag-stat-queue";
-    public static final String ROUTING_KEY_STAT = "stat";
+    public static final String QUEUE_USER_MODEL = "user-model-queue";
     public static final String QUEUE_TAG_STATUS = "tag-status-queue";
+
+    public static final String ROUTING_KEY_ACTION = "action";
+    public static final String ROUTING_KEY_MODEL = "model";
     public static final String ROUTING_TAG_STATUS = "status";
-    public static final String QUEUE_ACTION_RECORD = "action-record";
     public static final String ROUTING_ACTION_RECORD  = "record";
 
-    private List<ExchangeConfig> exchanges;
+    @Bean
+    public ConnectionFactory connectionFactory() {
+        CachingConnectionFactory connectionFactory = new CachingConnectionFactory(host,port);
+        connectionFactory.setUsername(username);
+        connectionFactory.setPassword(password);
+        connectionFactory.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.CORRELATED);
+        return connectionFactory;
+    }
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    public RabbitTemplate rabbitTemplate() {
+        RabbitTemplate template = new RabbitTemplate(connectionFactory());
+        return template;
+    }
 
     /**
-     * 动态创建交换机、队列和绑定关系
+     * 针对消费者配置
+     * 1. 设置交换机类型
+     * 2. 将队列绑定到交换机
+     FanoutExchange: 将消息分发到所有的绑定队列，无routingkey的概念
+     HeadersExchange ：通过添加属性key-value匹配
+     DirectExchange:按照routingkey分发到指定队列
+     TopicExchange:多关键字匹配
      */
     @Bean
-    public Declarables rabbitDeclarables() {
-        List<Declarable> declarables = new ArrayList<>();
-        if (exchanges != null) {
-            for (ExchangeConfig exchangeConfig : exchanges) {
-                Exchange exchange = createExchange(exchangeConfig);
-                declarables.add(exchange);
+    public DirectExchange defaultExchange() {
+        return new DirectExchange(ACTION_EXCHANGE);
+    }
 
-                for (QueueConfig queueConfig : exchangeConfig.getQueues()) {
-                    // 创建队列，只有配置了死信时才加参数
-                    QueueBuilder builder = QueueBuilder.durable(queueConfig.getName());
-                    if (queueConfig.getDlxExchange() != null && queueConfig.getDlxRoutingKey() != null) {
-                        builder.withArgument("x-dead-letter-exchange", queueConfig.getDlxExchange());
-                        builder.withArgument("x-dead-letter-routing-key", queueConfig.getDlxRoutingKey());
-                    }
-                    Queue queue = builder.build();
-                    declarables.add(queue);
+    /**
+     * 获取队列A
+     * @return
+     */
+    @Bean
+    public Queue queueAction() {
+        //队列持久
+        return new Queue(ACTION_QUEUE, true);
+    }
 
-                    // 绑定关系
-                    Binding binding = BindingBuilder.bind(queue)
-                            .to(exchange)
-                            .with(queueConfig.getRoutingKey())
-                            .noargs();
-                    declarables.add(binding);
+    @Bean
+    public Queue queueUserModel() {
+        //队列持久
+        return new Queue(QUEUE_USER_MODEL, true);
+    }
 
-                    // 自动创建死信队列和绑定
-                    if (queueConfig.getDlxExchange() != null && queueConfig.getDlxRoutingKey() != null) {
-                        DirectExchange dlxExchange = new DirectExchange(queueConfig.getDlxExchange());
-                        Queue dlxQueue = QueueBuilder.durable(queueConfig.getDlxRoutingKey()).build();
-                        Binding dlxBinding = BindingBuilder.bind(dlxQueue)
-                                .to(dlxExchange)
-                                .with(queueConfig.getDlxRoutingKey());
-                        declarables.add(dlxExchange);
-                        declarables.add(dlxQueue);
-                        declarables.add(dlxBinding);
-                    }
-                }
-            }
-        }
-        return new Declarables(declarables);
+    /**
+     * 队列绑定交换机
+     * @return
+     */
+    @Bean
+    public Binding bindingA() {
+        return BindingBuilder.bind(queueAction()).to(defaultExchange()).with(RabbitConfig.ROUTING_KEY_ACTION);
+    }
+
+    @Bean
+    public Binding bindingB(){
+        return BindingBuilder.bind(queueUserModel()).to(defaultExchange()).with(RabbitConfig.ROUTING_KEY_MODEL);
+    }
+
+    //配置fanout_exchange
+    //fanout只能支持统一广播
+    @Bean
+    FanoutExchange fanoutExchange() {
+        return new FanoutExchange(RabbitConfig.FANOUT_EXCHANGE);
+    }
+
+    //把所有的队列都绑定到这个交换机上去
+    @Bean
+    Binding bindingExchangeA(FanoutExchange fanoutExchange) {
+        return BindingBuilder.bind(queueAction()).to(fanoutExchange);
     }
     @Bean
-    public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(ConnectionFactory connectionFactory) {
-        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
-        factory.setConnectionFactory(connectionFactory);
-
-        // 配置自动重试
-        factory.setAdviceChain(RetryInterceptorBuilder.stateless()
-                .maxAttempts(3)               // 最大重试 3 次
-                .backOffOptions(1000, 2.0, 10000) // 初始延迟1秒，指数退避，最大10秒
-                .build());
-
-        return factory;
-    }
-
-    private Exchange createExchange(ExchangeConfig config) {
-        return switch (config.getType()) {
-            case "direct" -> new DirectExchange(config.getName());
-            case "topic" -> new TopicExchange(config.getName());
-            case "fanout" -> new FanoutExchange(config.getName());
-            default -> throw new IllegalArgumentException("Unsupported exchange type: " + config.getType());
-        };
-    }
-
-    // --- 配置类 ---
-    @Data
-    public static class ExchangeConfig {
-        private String name;
-        private String type; // direct/topic/fanout
-        private List<QueueConfig> queues;
-    }
-
-    @Data
-    public static class QueueConfig {
-        private String name;
-        private String routingKey;
-
-        // 支持死信队列配置
-        private String dlxExchange;   // 死信交换机
-        private String dlxRoutingKey; // 死信队列名
+    Binding bindingExchangeB(FanoutExchange fanoutExchange) {
+        return BindingBuilder.bind(queueUserModel()).to(fanoutExchange);
     }
 }

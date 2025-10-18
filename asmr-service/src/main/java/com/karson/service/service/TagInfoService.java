@@ -22,7 +22,5 @@ public interface TagInfoService  extends IService<TagInfo> {
 
     Boolean addTag(Integer albumId, Integer tagId);
 
-    void flushStatus();
-
     Boolean operationWorkCount(Integer id,Integer num,String type);
 }

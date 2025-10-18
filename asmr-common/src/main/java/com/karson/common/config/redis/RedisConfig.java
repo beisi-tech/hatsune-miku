@@ -40,9 +40,18 @@ public class RedisConfig {
     /** 时间维度热门内容 */
     public static final String HOT_ALBUMS = "hot:albums:";
     public static final String HOT_RANK = "hot:rank";
+    /** 个性化推荐 */
+    public static final String INTEREST_RECOMMEND = "interest:recommend:";
+    public static final String INTEREST_RECOMMEND_EXP = "interest:recommend:exp:";
+
+    /** 系统库 */
+    public static final String SYSTEM_STOCK = "system:stock:";
+
 
 
     public static final long CACHE_TTL_SECONDS = 3600;
+    /** 逻辑过期时间 1小时 */
+    public static final long LOGICAL_EXPIRE_MILLIS = 60 * 60 * 1000L;
 
 
     @Bean

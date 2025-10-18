@@ -87,21 +87,3 @@ mybatis-plus:
       #      logic-delete-field: isDel  #全局逻辑删除字段值 3.3.0开始支持，详情看下面。
       logic-delete-value: 1 # 逻辑已删除值(默认为 1)
       logic-not-delete-value: 0 # 逻辑未删除值(默认为 0)
-app:
-  rabbit:
-    enabled: true
-    exchanges:
-      - name: tag-exchange
-        type: direct
-        queues:
-          - name: tag-stat-queue
-            routingKey: stat
-          - name: tag-status-queue
-            routingKey: status
-      - name: action-exchange
-        type: direct
-        queues:
-          - name: action-queue
-            routingKey: action
-            dlxExchange: action-dlx-exchange
-            dlxRoutingKey: action-dlx-queue

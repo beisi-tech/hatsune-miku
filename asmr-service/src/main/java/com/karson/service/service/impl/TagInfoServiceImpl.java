@@ -3,11 +3,13 @@ package com.karson.service.service.impl;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.karson.common.config.rabbitmq.MsgProducer;
 import com.karson.common.config.rabbitmq.RabbitConfig;
 import com.karson.common.config.redis.RedisConfig;
 import com.karson.common.constants.BusinessConstants;
@@ -47,9 +49,9 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
     @Autowired
     private RedisUtil redisUtil;
     @Autowired
-    private RabbitTemplate rabbitTemplate;
-    @Autowired
     private UserActionService userActionService;
+    @Autowired
+    private MsgProducer msgProducer;
     @Override
     public IPage<TagResponse> pageList(IPage<TagResponse> tagInfoPage) {
         return tagInfoMapper.pageList(tagInfoPage);
@@ -140,9 +142,7 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
         tagStatusMessageDTO.setTagId(tagId);
         tagStatusMessageDTO.setAlbumId(albumId);
         // 数量发生修改，发异步消息 刷新满足条件的标签
-        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE,
-                RabbitConfig.ROUTING_TAG_STATUS,
-                tagStatusMessageDTO);
+        msgProducer.sendMsg(RabbitConfig.ACTION_EXCHANGE,RabbitConfig.ROUTING_TAG_STATUS,JSONUtil.toJsonStr(tagStatusMessageDTO));
     }
 
     @Override
@@ -170,23 +170,6 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
         arAlbumTag.setTagId(tagId);
         arAlbumTag.setStatus(Constants.TAG_LOW_ORIGINALITY);
         return albumTagsService.save(arAlbumTag);
-    }
-
-    @Override
-    public void flushStatus() {
-        LambdaQueryWrapper<ArAlbumTag> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ArAlbumTag::getStatus ,Constants.TAG_LOW_ORIGINALITY);
-        // 找到所有未决策的标签
-
-        List<ArAlbumTag> list = albumTagsService.list(queryWrapper);
-        list.forEach(albumTag -> {
-            TagStatusMessageDTO tagStatusMessageDTO = new TagStatusMessageDTO();
-            tagStatusMessageDTO.setTagId(albumTag.getTagId());
-            tagStatusMessageDTO.setAlbumId(albumTag.getAlbumId());
-            rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE,
-                    RabbitConfig.ROUTING_TAG_STATUS,
-                   tagStatusMessageDTO);
-        });
     }
 
     @Override

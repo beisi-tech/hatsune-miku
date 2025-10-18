@@ -42,10 +42,6 @@ public class UserEntityWeight implements Serializable {
      */
     private double weight;
     /**
-     * 最后更新时间戳
-     */
-    private Long lastUpdate;
-    /**
      * 创建时间
      */
     private Date createTime;

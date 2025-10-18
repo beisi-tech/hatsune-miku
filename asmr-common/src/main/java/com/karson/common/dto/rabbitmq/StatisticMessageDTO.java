@@ -5,6 +5,9 @@ import lombok.Data;
 import java.io.Serial;
 import java.io.Serializable;
 
+/**
+ * @author ZKS
+ */
 @Data
 public class StatisticMessageDTO implements Serializable {
     @Serial

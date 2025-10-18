@@ -185,14 +185,6 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
             }
         });
     }
-    /**
-     * 统一发送 RabbitMQ 消息
-     */
-    private void sendStatisticMessage(StatisticMessageDTO dto) {
-        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE,
-                RabbitConfig.ROUTING_KEY_STAT,
-                dto);
-    }
 
     @Override
     public PageVo<FavoriteAlbumResponse> getFavorite(PageParamRequest pageParams, Integer folderId) {

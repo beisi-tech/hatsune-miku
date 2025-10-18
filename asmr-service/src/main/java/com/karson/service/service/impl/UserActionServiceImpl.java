@@ -2,8 +2,10 @@ package com.karson.service.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.karson.common.config.rabbitmq.MsgProducer;
 import com.karson.common.config.rabbitmq.RabbitConfig;
 import com.karson.common.config.redis.RedisConfig;
 
@@ -11,6 +13,7 @@ import com.karson.common.constants.BusinessConstants;
 import com.karson.common.constants.Constants;
 import com.karson.common.dto.rabbitmq.StatisticMessageDTO;
 
+import com.karson.common.dto.rabbitmq.UserModelDTO;
 import com.karson.common.model.ActionCounts;
 import com.karson.common.model.TrackInfo;
 import com.karson.common.model.UserAction;
@@ -46,17 +49,15 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
     @Autowired
     private RedisUtil redisUtil;
     @Autowired
-    private RabbitTemplate rabbitTemplate;
-    @Autowired
     private ActionCountsService actionCountsService;
     @Autowired
     private UserTrackPlaybackMapper userTrackPlaybackMapper;
     @Autowired
-    private UserEntityWeightService userEntityWeightService;
-    @Autowired
     private TrackInfoService trackInfoService;
     @Autowired
     private UserActionMapper userActionMapper;
+    @Autowired
+    private MsgProducer msgProducer;
 
     @Override
     public void recordUserAction(UserActionRequest userAction) {
@@ -101,15 +102,8 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
                 return; // 未知操作类型直接返回
             }
         }
-
         boolean hasAction = redisUtil.sIsMember(userSetKey + userId, redisKey);
         boolean hasOpposite = redisUtil.sIsMember(oppositeSetKey + userId, redisKey);
-
-        if (actionType.equals(Constants.ACTION_PLAY) && hasAction) {
-            // 一个用户对同一专辑下的任何作品的播放量都只算一次
-            computerPlayWeight(userAction.getMessageId(),userAction.getActionType());
-            return;
-        }
         // 构建消息对象
         StatisticMessageDTO dto = new StatisticMessageDTO();
         dto.setBusinessId(userAction.getBusinessId());
@@ -123,7 +117,7 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
             redisUtil.removeMember(userSetKey + userId, redisKey);
             dto.setType(actionHashKey);
             dto.setDelta(-1);
-            sendStatisticMessage(dto);
+            msgProducer.sendMsg(RabbitConfig.ACTION_EXCHANGE,RabbitConfig.ROUTING_KEY_ACTION,JSONUtil.toJsonStr(dto));
         } else {
             // 新增操作
             redisUtil.hincrBy(redisKey, actionHashKey, 1);
@@ -132,56 +126,25 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
             }
             dto.setType(actionHashKey);
             dto.setDelta(1);
-            sendStatisticMessage(dto);
+            msgProducer.sendMsg(RabbitConfig.ACTION_EXCHANGE,RabbitConfig.ROUTING_KEY_ACTION,JSONUtil.toJsonStr(dto));
             // 互斥逻辑，仅点赞/点踩
             if (hasOpposite) {
                 redisUtil.hincrBy(redisKey, oppositeHashKey, -1);
                 redisUtil.removeMember(oppositeSetKey + userId, redisKey);
                 dto.setType(oppositeHashKey);
                 dto.setDelta(-1);
-                sendStatisticMessage(dto);
+                msgProducer.sendMsg(RabbitConfig.ACTION_EXCHANGE,RabbitConfig.ROUTING_KEY_ACTION,JSONUtil.toJsonStr(dto));
             }
         }
         if (userAction.getType().equals(BusinessConstants.BUSINESS_ALBUM)){
-            userEntityWeightService.computedWeight(userId,actionType,userAction.getMessageId(),hasAction);
+            UserModelDTO userModelDTO = new UserModelDTO();
+            userModelDTO.setUserAction(userAction);
+            userModelDTO.setUid(userId);
+            userModelDTO.setHasAction(hasAction);
+            msgProducer.sendMsg(RabbitConfig.ACTION_EXCHANGE,RabbitConfig.ROUTING_KEY_MODEL,JSONUtil.toJsonStr(userModelDTO));
         }
         syncDatabase(userAction,hasAction);
     }
-
-    /**
-     * 如果是播放当前播放的专辑的总播放时长超过10分钟就进行权重地更新，说明用户大概率喜欢这个作品，
-     * 且播放存在连续播放或主动播放同专辑下的不同歌曲,才会进行权重的增加
-     * @param messageId
-     * @param actionType
-     */
-    private void computerPlayWeight(Integer messageId, String actionType) {
-        int uid = StpUtil.getLoginIdAsInt();
-        if (BitMapUtils.getBit(RedisConfig.IS_COMPUTED + uid,messageId)){
-            // 已经计算过一次了
-            return;
-        }
-        LambdaQueryWrapper<TrackInfo> trackInfoLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        trackInfoLambdaQueryWrapper.eq(TrackInfo::getAlbumId, messageId);
-        trackInfoLambdaQueryWrapper.eq(TrackInfo::getIsDeleted,false);
-        List<TrackInfo> trackList = trackInfoService.list(trackInfoLambdaQueryWrapper);
-        List<Integer> trackIds = trackList.stream().map(TrackInfo::getId).toList();
-        LambdaQueryWrapper<UserTrackPlayback> playBackQueryWrapper = new LambdaQueryWrapper<>();
-        playBackQueryWrapper.eq(UserTrackPlayback::getUserId, uid);
-        playBackQueryWrapper.in(UserTrackPlayback::getTrackId, trackIds);
-        List<UserTrackPlayback> trackRecord = userTrackPlaybackMapper.selectList(playBackQueryWrapper);
-        Integer totalPlayTime = 0;
-        for (UserTrackPlayback userTrackPlayback : trackRecord) {
-            totalPlayTime += userTrackPlayback.getPlayTime();
-        }
-        if (totalPlayTime > 10 * 60) {
-            // 播放超过10分钟的逻辑
-            userEntityWeightService.computedWeight(uid,actionType,messageId,false);
-            BitMapUtils.setBit(RedisConfig.IS_COMPUTED + uid,messageId,true);
-            // 播放影响权重只能一周更新一次
-            redisUtil.expire(RedisConfig.IS_COMPUTED + uid,RedisConfig.CACHE_TTL_SECONDS * 60 * 24* 7);
-        }
-    }
-
     private void syncDatabase(UserActionRequest userAction, boolean hasAction) {
         int userId = StpUtil.getLoginIdAsInt();
         LambdaQueryWrapper<UserAction> queryWrapper = new LambdaQueryWrapper<>();
@@ -199,7 +162,7 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
             ua.setUpdateTime(new Date());
             super.save(ua);
         } else if (ua != null) {
-            // 如果知识播放操作的话，不应该被取消只需要更改行为时间
+            // 如果只是播放操作的话，不应该被取消只需要更改行为时间
             Boolean shouldCancel = shouldCancel(userAction);
             ua.setStatus(hasAction && !shouldCancel ? Constants.ACTION_CANCEL : Constants.ACTION_ACCEPT);
             ua.setUpdateTime(new Date());
@@ -421,15 +384,6 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
         BigDecimal delta = newValue.subtract(currentAvg);
         BigDecimal increment = delta.divide(BigDecimal.valueOf(n + 1), 8, RoundingMode.HALF_UP);
         return currentAvg.add(increment);
-    }
-
-    /**
-     * 统一发送 RabbitMQ 统计聚合 消息
-     */
-    private void sendStatisticMessage(StatisticMessageDTO dto) {
-        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE,
-                RabbitConfig.ROUTING_KEY_STAT,
-                dto);
     }
 }
 

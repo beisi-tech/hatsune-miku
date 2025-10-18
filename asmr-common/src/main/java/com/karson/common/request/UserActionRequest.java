@@ -17,5 +17,4 @@ public class UserActionRequest {
 
     private String actionType;
 
-
 }

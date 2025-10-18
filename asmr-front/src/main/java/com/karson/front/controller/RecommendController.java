@@ -34,4 +34,16 @@ public class RecommendController {
         PageVo<AlbumResponse> albumResponses = recommendService.getAllHotRank(pageParamRequest);
         return CommonResult.success(albumResponses);
     }
+    @Operation(summary = "获取用户个性化推荐列表")
+    @GetMapping("/interest/list")
+    public CommonResult<PageVo<AlbumResponse>> getInterestList(@ModelAttribute @ParameterObject PageParamRequest pageParamRequest) {
+        PageVo<AlbumResponse> albumResponses = recommendService.getInterestList(pageParamRequest);
+        return CommonResult.success(albumResponses);
+    }
+    @Operation(summary = "云梦眠荐列表拉取")
+    @GetMapping("/interest/mein")
+    public CommonResult<List<AlbumResponse>> getInterestListMein() {
+        List<AlbumResponse> albumResponses = recommendService.getInterestListMein();
+        return CommonResult.success(albumResponses);
+    }
 }

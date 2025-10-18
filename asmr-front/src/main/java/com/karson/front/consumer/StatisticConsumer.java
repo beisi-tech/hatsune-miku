@@ -1,4 +1,6 @@
 package com.karson.front.consumer;
+import cn.hutool.json.JSON;
+import cn.hutool.json.JSONUtil;
 import com.karson.common.config.rabbitmq.RabbitConfig;
 import com.karson.common.enums.StatisticType;
 import com.karson.common.request.UserActionRequest;
@@ -20,11 +22,12 @@ public class StatisticConsumer {
     @Autowired
     private StatisticFactory factory;
 
-    @RabbitListener(queues = RabbitConfig.QUEUE_TAG_STAT)
-    @DependsOn("rabbitDeclarables")
-    public void handleStat(StatisticMessageDTO message) {
+    @RabbitListener(queues = RabbitConfig.ACTION_QUEUE)
+    public void handleStat(String message) {
+        JSON json = JSONUtil.parse(message);
+        StatisticMessageDTO messageDTO = json.toBean(StatisticMessageDTO.class);
         //message 包含 type(操作类型)、实体id entityType（业务类型）
-        IStatisticService strategy = factory.getStrategy(StatisticType.valueOf(message.getType().toUpperCase()));
-        strategy.changeCount(message.getMessageId(), message.getBusinessId(), message.getDelta(),message.getEntityType());
+        IStatisticService strategy = factory.getStrategy(StatisticType.valueOf(messageDTO.getType().toUpperCase()));
+        strategy.changeCount(messageDTO.getMessageId(), messageDTO.getBusinessId(), messageDTO.getDelta(),messageDTO.getEntityType());
     }
 }

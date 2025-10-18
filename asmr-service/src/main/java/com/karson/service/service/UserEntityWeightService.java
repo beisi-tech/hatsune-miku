@@ -1,7 +1,9 @@
 package com.karson.service.service;
 
+import com.karson.common.dto.rabbitmq.UserModelDTO;
 import com.karson.common.model.UserEntityWeight;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.karson.common.request.UserActionRequest;
 
 import java.util.List;
 
@@ -11,15 +13,11 @@ import java.util.List;
 * @createDate 2025-09-22 14:16:26
 */
 public interface UserEntityWeightService extends IService<UserEntityWeight> {
-
-    void computedWeight(Integer uid, String actionType, Integer messageId, boolean hasAction);
-
     /**
-     * 异步同步数据库
-     * @param userEntityWeight
-     * @return
+     * 异步刷新用户兴趣模型
+     * @param userModelDTO
      */
-    Boolean asyncCache(List<UserEntityWeight> userEntityWeight);
+    void updateUserInterestWeight(UserModelDTO userModelDTO);
 
 
 }

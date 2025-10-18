@@ -11,22 +11,18 @@ import java.util.Map;
  * @author ZKS
  */
 public interface RecommendService {
-    /**
-     *
-     * @param uid
-     *  @return 推荐候选池 以及对应权重
-     */
-    List<AlbumResponse> getCandidateAlbums(Integer uid);
 
     /**
-     * 获取推荐作品集
+     * 获取个性化作品集
      * @param uid
      * @return 返回推荐作品集
      */
-    List<AlbumResponse> getRecommendAlbums(Integer uid);
+    Map<Object, Double> getCandidateAlbums(Integer uid);
 
-    void getRecommendList(List<Integer> uid);
-
+    /**
+     * 获取当日热播数据
+     * @return
+     */
     Map<Object, Double> getDayHotRecommendTask();
 
     void dailySettlement();
@@ -35,5 +31,23 @@ public interface RecommendService {
 
     void monthSettlement();
 
+    /**
+     * 获取全站热播排行
+     * @param pageParamRequest
+     * @return
+     */
     PageVo<AlbumResponse> getAllHotRank(PageParamRequest pageParamRequest);
+
+    /**
+     * 获取用户个性化推荐列表
+     * @param pageParamRequest
+     * @return
+     */
+    PageVo<AlbumResponse> getInterestList(PageParamRequest pageParamRequest);
+
+    /**
+     * 云梦眠荐列表拉取 （根据用户兴趣偏好进行个性化推荐）
+     * @return
+     */
+    List<AlbumResponse> getInterestListMein();
 }

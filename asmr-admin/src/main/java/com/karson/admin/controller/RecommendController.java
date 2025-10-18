@@ -44,14 +44,10 @@ public class RecommendController {
     @GetMapping("test")
     public CommonResult test() {
         long startTime = System.currentTimeMillis();
-
-        recommendService.getRecommendList(Collections.singletonList(6));
-
+        recommendService.getCandidateAlbums(6);
         long endTime = System.currentTimeMillis();
         long duration = endTime - startTime;
-
         System.out.println("执行耗时: " + duration + " ms");
-
         return CommonResult.success();
     }
     @Operation(summary = "个性化推荐")

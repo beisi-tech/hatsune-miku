@@ -1,8 +1,18 @@
 package com.karson.admin;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.karson.common.enums.AgeRating;
 import com.karson.common.request.AlbumRequest;
+import com.karson.common.request.AlbumSearchRequest;
+import com.karson.common.response.AlbumResponse;
+import com.karson.common.response.AuthorResponse;
+import com.karson.common.vo.CircleVo;
+import com.karson.common.vo.TagVo;
+import com.karson.service.dao.AlbumInfoMapper;
 import com.karson.service.service.AlbumInfoService;
+import com.karson.service.service.PersonalizedPushService;
+import com.karson.service.service.RecommendService;
 import lombok.extern.log4j.Log4j2;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +24,7 @@ import java.util.concurrent.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 @Log4j2
-@SpringBootTest
+@SpringBootTest(classes = {AsmrAdminApplication.class})
 public class AlbumBatchInsertTest {
 
     @Autowired
@@ -35,6 +45,8 @@ public class AlbumBatchInsertTest {
 
     private static final String[] PREFIX = {"深夜", "午后", "孤独", "夏日", "迷雾", "星空", "微光", "雨季"};
     private static final String[] SUFFIX = {"旋律", "物语", "心声", "记忆", "回响", "旅途", "片刻", "呢喃"};
+    @Autowired
+    private AlbumInfoMapper albumInfoMapper;
 
     @Test
     public void completableFutureInsertTest() throws Exception {
@@ -124,4 +136,91 @@ public class AlbumBatchInsertTest {
         }
 
     }
+    @Autowired
+    private PersonalizedPushService personalizedPushService;
+    @Test
+    public void testSystemStockBatch() {
+        long start = System.nanoTime(); // 记录开始时间
+
+        int pageNum = 1;
+        int pageSize = 1000;
+        IPage<AlbumResponse> page;
+
+        do {
+            IPage<AlbumResponse> albumPage = new Page<>(pageNum, pageSize);
+            AlbumSearchRequest albumSearchRequest = new AlbumSearchRequest();
+            page = albumInfoMapper.getPageList(albumPage, albumSearchRequest);
+            List<AlbumResponse> records = page.getRecords();
+
+            if (records.isEmpty()) {
+                break;
+            }
+
+            for (AlbumResponse albumInfoById : records) {
+                List<TagVo> tags = albumInfoById.getTags();
+                List<AuthorResponse> authorId = albumInfoById.getAuthorId();
+                CircleVo circleVo = albumInfoById.getCircleVo();
+
+                List<Integer> tagList = tags.stream().map(TagVo::getId).toList();
+                List<Integer> authorList = authorId.stream().map(AuthorResponse::getId).toList();
+
+                AlbumRequest albumRequest = new AlbumRequest();
+                albumRequest.setId(albumInfoById.getId());
+                albumRequest.setTags(tagList);
+                albumRequest.setAuthorId(authorList);
+                if (circleVo != null) {
+                    albumRequest.setCircleId(circleVo.getCircleId());
+                }
+
+                personalizedPushService.pushLabelStockIn(albumRequest);
+            }
+
+            System.out.printf("第 %d 页处理完成，共 %d 条记录%n", pageNum, records.size());
+            pageNum++;
+        } while (page.getRecords().size() == pageSize);
+
+        long end = System.nanoTime(); // 记录结束时间
+        double durationMs = (end - start) / 1_000_000.0; // 转换为毫秒
+        System.out.printf("testSystemStockBatch 执行总时间: %.2f ms%n", durationMs);
+    }
+    @Autowired
+    private RecommendService recommendService;
+    @Test
+    public void InterestPushTest() {
+        long start = System.nanoTime(); // 开始时间
+
+        // 获取推荐结果
+        Map<Object, Double> candidateAlbums = recommendService.getCandidateAlbums(6);
+
+        long end = System.nanoTime(); // 结束时间
+        double durationMs = (end - start) / 1_000_000.0;
+
+        // 输出执行耗时
+        System.out.print("\n====== 📊 InterestPushTest 结果 ======\n");
+        System.out.printf("执行耗时: %.2f ms\n", durationMs);
+        System.out.printf("推荐结果总数: %d\n\n", candidateAlbums.size());
+
+        // 打印推荐详情
+        System.out.println(String.format("%-10s | %-10s", "AlbumID", "Score"));
+        System.out.println("---------------------------------");
+
+        candidateAlbums.entrySet().stream()
+                .sorted((a, b) -> Double.compare(b.getValue(), a.getValue())) // 按得分从高到低排序
+                .forEach(entry ->
+                        System.out.printf("%-10s | %-10.4f\n", entry.getKey(), entry.getValue()));
+
+        System.out.println("=================================\n");
+    }
+    @Test
+    public void RandPushTest() {
+        long start = System.nanoTime();
+        List<AlbumResponse> interestListMein = recommendService.getInterestListMein();
+        long end = System.nanoTime(); // 结束时间
+        double durationMs = (end - start) / 1_000_000.0;
+
+        // 输出执行耗时
+        System.out.print("\n====== 📊 InterestPushTest 结果 ======\n");
+        System.out.printf("执行耗时: %.2f ms\n", durationMs);
+    }
+
 }

@@ -21,6 +21,7 @@ public class TaskExecutorConfig {
     private final int taskQueueCapacity = 200; //缓存队列条数
     private final int taskKeepAliveSecond = 10; //允许的空闲时间
     private final String taskNamePrefix = "task-executor-"; //线程名称前缀
+    private final String asyncNamePrefix = "async-executor-"; //线程名称前缀
 
     //发布订阅模式
 //    private final int listenerCorePoolSize = 3;
@@ -38,6 +39,16 @@ public class TaskExecutorConfig {
                 getTaskQueueCapacity(),
                 getTaskKeepAliveSecond(),
                 getTaskNamePrefix()
+        );
+    }
+    @Bean("asyncExecutor")
+    public ThreadPoolTaskExecutor asyncExecutor(){
+        return initTaskExecutor(
+                getTaskCorePoolSize(),
+                getTaskMaxPoolSize(),
+                getTaskQueueCapacity(),
+                getTaskKeepAliveSecond(),
+                getAsyncNamePrefix()
         );
     }
 

@@ -1,7 +1,13 @@
 package com.karson.service.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.cron.TaskExecutor;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.karson.common.config.redis.RedisConfig;
+import com.karson.common.constants.BusinessConstants;
 import com.karson.common.constants.Constants;
 import com.karson.common.enums.EntityType;
 import com.karson.common.exception.AsmrException;
@@ -17,20 +23,24 @@ import com.karson.common.vo.TagVo;
 import com.karson.service.dao.AlbumInfoMapper;
 import com.karson.service.dao.BehaviorWeightMapper;
 import com.karson.service.dao.UserActionMapper;
-import com.karson.service.service.AlbumInfoService;
-import com.karson.service.service.EntityTypeDictService;
-import com.karson.service.service.HotRecommendService;
-import com.karson.service.service.RecommendService;
+import com.karson.service.service.*;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Syntax;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * @author ZKS
@@ -45,173 +55,196 @@ public class RecommendServiceImpl implements RecommendService {
     @Autowired
     private AlbumInfoService albumInfoService;
     @Autowired
-    private EntityTypeDictService entityTypeDictService;
-    @Autowired
-    @Qualifier("taskExecutor")
-    private ThreadPoolTaskExecutor taskExecutor;
-    @Autowired
     private UserActionMapper userActionMapper;
     @Autowired
     private BehaviorWeightMapper behaviorWeightMapper;
     @Autowired
     private HotRecommendService hotRecommendService;
+    @Autowired
+    private AlbumTagsService albumTagsService;
+    @Autowired
+    private AlbumAuthorService albumAuthorService;
+    @Qualifier("asyncExecutor")
+    @Autowired
+    private ThreadPoolTaskExecutor threadPoolExecutor;
+
+    private final ConcurrentHashMap<Integer, ReentrantLock> userLocks = new ConcurrentHashMap<>();
 
     @Override
-    public List<AlbumResponse> getCandidateAlbums(Integer uid) {
+    public PageVo<AlbumResponse> getInterestList(PageParamRequest pageParamRequest) {
+        int uid = StpUtil.getLoginIdAsInt();
+        String key = RedisConfig.INTEREST_RECOMMEND + uid;
+        String expireKey = RedisConfig.INTEREST_RECOMMEND_EXP + uid;
+
+        // 1. 先读取缓存列表
+        PageVo<AlbumResponse> pageVo = getAlbumResponsePageVo(pageParamRequest, key);
+        // 1.1 被物理删除了，重建缓存并返回数据
+        if (pageVo == null){
+            pageVo = new PageVo<AlbumResponse>();
+            pageVo.setCurrent(pageParamRequest.getCurrent());
+            pageVo.setSize(pageParamRequest.getSize());
+            Map<Object, Double> candidateAlbums = getCandidateAlbums(uid);
+            if (candidateAlbums == null){
+                // 没有推荐数据，用户没有任何行为的时候不予推荐
+                return new PageVo<>();
+            }
+            List<Integer> albumIdList = candidateAlbums.keySet().stream()
+                    .map(id -> (Integer) id)
+                    .toList();
+            // 当前页
+            int current = pageParamRequest.getCurrent();
+            // 每页条数
+            int size = pageParamRequest.getSize();
+            int fromIndex = Math.min((current - 1) * size, albumIdList.size());
+            int toIndex = Math.min(current * size, albumIdList.size());
+            List<Integer> pageAlbumIds = albumIdList.subList(fromIndex, toIndex);
+            List<AlbumResponse> albumByIds = albumInfoMapper.getAlbumByIds(pageAlbumIds);
+            pageVo.setTotal((long) albumIdList.size());
+            int totalPages = (int) Math.ceil((double) albumIdList.size() / size);
+            pageVo.setPages(totalPages);
+            pageVo.setRecords(albumByIds);
+            return pageVo;
+        }
+
+        // 2. 判断是否逻辑过期
+        String expireAtStr = redisUtil.get(expireKey);
+        long now = System.currentTimeMillis();
+        if (StrUtil.isNotBlank(expireAtStr)) {
+            long expireAt = Long.parseLong(expireAtStr);
+            if (expireAt < now) {
+                // 3. 获取该用户的独立锁 如果单用户正常操作不可能有并发量，加锁非必须。
+                ReentrantLock lock = userLocks.computeIfAbsent(uid, k -> new ReentrantLock());
+                if (lock.tryLock()) {
+                    try {
+                        CompletableFuture.runAsync(() -> getCandidateAlbums(uid), threadPoolExecutor);
+                    } finally {
+                        lock.unlock();
+                    }
+                }
+            }
+        }
+        // 4. 无论逻辑是否过期，先返回旧缓存
+        return pageVo;
+    }
+    @Override
+    public Map<Object, Double> getCandidateAlbums(Integer uid) {
         String tagWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.TAG.getCode();
         String authorWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.AUTHOR.getCode();
         String circleWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.CIRCLE.getCode();
 
-        // 1. 取出用户兴趣ID
-        List<Integer> tagIds = getTopIds(tagWeightKey, 10);
-        List<Integer> authorIds = getTopIds(authorWeightKey, 2);
-        List<Integer> circleIds = getTopIds(circleWeightKey, 1);
+        // 1. 取出用户兴趣ID 和 权重 (标签可以多一点）
+        Map<Object, Double> tagWeight = redisUtil.getLatest(tagWeightKey, 15);
+        Map<Object, Double> authorWeight = redisUtil.getLatest(authorWeightKey, 10);
+        Map<Object, Double> circleWeight = redisUtil.getLatest(circleWeightKey, 10);
+        // 2. 取出用户的兴趣Id 和 权重总和
+        List<Integer> tagIds = extractIds(tagWeight);
+        List<Integer> authorIds = extractIds(authorWeight);
+        List<Integer> circleIds = extractIds(circleWeight);
+        double tagTotal = calcTotalWeight(tagWeight);
+        double authorTotal = calcTotalWeight(authorWeight);
+        double circleTotal = calcTotalWeight(circleWeight);
+        // 2.1 计算不同类型标签的兴趣分布比例
+        double total = tagTotal + authorTotal + circleTotal;
+        double tagRatio = total > 0 ? tagTotal / total : 0;
+        double authorRatio = total > 0 ? authorTotal / total : 0;
+        double circleRatio = total > 0 ? circleTotal / total : 0;
+        // 3. 按照普通标签，作者标签，社团标签分别召回候选集
+        // 总召回数量
+        int totalRecallSize = 200;
+        int tagRecallSize = (int) Math.round(totalRecallSize * tagRatio);
+        int authorRecallSize = (int) Math.round(totalRecallSize * authorRatio);
+        int circleRecallSize = (int) Math.round(totalRecallSize * circleRatio);
+        // 4. 执行子召回
+        // TODO 可以开启多线程异步召回合并 召回内容（分为按标签时间召回，或按标签随机召回交由用户选择）
+        List<Integer> tagCandidates = recallByTag(tagWeightKey,tagIds, BusinessConstants.BUSINESS_TAG,tagRecallSize,tagTotal);
+        List<Integer> authorCandidates = recallByTag(authorWeightKey,authorIds,BusinessConstants.BUSINESS_AUTHOR, authorRecallSize,authorTotal);
+        List<Integer> circleCandidates = recallByTag(circleWeightKey,circleIds,BusinessConstants.BUSINESS_CIRCLE, circleRecallSize,circleTotal);
+        Map<Integer, Double> scoreMap = new HashMap<>(totalRecallSize);
 
-        if (tagIds.isEmpty() && authorIds.isEmpty() && circleIds.isEmpty()) {
-            return Collections.emptyList();
-        }
+        tagCandidates.forEach(albumId ->
+                scoreMap.merge(albumId, tagRatio, Double::sum));
 
-        // 2. 构建权重映射
-        Map<Integer, Double> tagsWeight = getScoreMap(tagWeightKey, tagIds);
-        Map<Integer, Double> authorsWeight = getScoreMap(authorWeightKey, authorIds);
-        Map<Integer, Double> circlesWeight = getScoreMap(circleWeightKey, circleIds);
+        authorCandidates.forEach(albumId ->
+                scoreMap.merge(albumId, authorRatio, Double::sum));
+        circleCandidates.forEach(albumId ->
+                scoreMap.merge(albumId, circleRatio, Double::sum));
 
-        // 3. 构建查询请求
-        AlbumSearchRequest albumSearchByTag= new AlbumSearchRequest();
-        AlbumSearchRequest albumSearchByAuthor = new AlbumSearchRequest();
-        AlbumSearchRequest albumSearchByCircle= new AlbumSearchRequest();
+        // 最终按得分从高到低排序
+        Map<Object, Double> albumIdWithScore = scoreMap.entrySet().stream()
+                .sorted((a, b) -> Double.compare(b.getValue(), a.getValue()))
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (oldV, newV) -> oldV,
+                        LinkedHashMap::new
+                ));
+        String interestKey = RedisConfig.INTEREST_RECOMMEND + uid;
+        redisUtil.zAddBatch(interestKey,albumIdWithScore);
+        // 物理过期，避免长期不上线用户占用缓存空间 ， 仅暂存2天
+        redisUtil.expire(interestKey,RedisConfig.CACHE_TTL_SECONDS * 48);
+        // TTL 1小时 ， 一个小时过期重新拉取推荐列表
+        String expireKey = RedisConfig.INTEREST_RECOMMEND_EXP + uid;
+        // 设置逻辑过期时间戳，额外的逻辑过期时间用于缓存重建更新用户兴趣列表
+        long logicExpireTime = System.currentTimeMillis() + RedisConfig.LOGICAL_EXPIRE_MILLIS;
+        redisUtil.set(expireKey, String.valueOf(logicExpireTime));
+        return albumIdWithScore;
+    }
+    private List<Integer> recallByTag(String key,List<Integer> ids,String type, int recallSize,double totalWeight) {
+        List<Integer> allAlbumList = new ArrayList<>();
+        for (Integer id : ids) {
+            Double weight = redisUtil.zScore(key, id);
+            if (weight == null) {
+                continue;
+            }
+            // 确定该兴趣项在总召回数中的比例
+            double ratio = totalWeight > 0 ? weight / totalWeight : 0;
+            long recallCount = Math.round(ratio * recallSize);
 
-        albumSearchByAuthor.setIncludeAuthorIds(authorIds);
-        albumSearchByCircle.setIncludeCircleIds(circleIds);
-        albumSearchByTag.setIncludeTagIds(tagIds);
-        // 各个标签权重总和
-        double tagSum = tagsWeight.values().stream().mapToDouble(Double::doubleValue).sum();
-        double authorSum = authorsWeight.values().stream().mapToDouble(Double::doubleValue).sum();
-        double circleSum = circlesWeight.values().stream().mapToDouble(Double::doubleValue).sum();
+            if (Objects.equals(type, BusinessConstants.BUSINESS_TAG)) {
+                LambdaQueryWrapper<ArAlbumTag> queryWrapper = new LambdaQueryWrapper<>();
+                queryWrapper.eq(ArAlbumTag::getTagId, id)
+                        .last("LIMIT " + recallCount);
+                List<ArAlbumTag> list = albumTagsService.list(queryWrapper);
+                List<Integer> albumList = list.stream()
+                        .map(ArAlbumTag::getAlbumId)
+                        .toList();
 
-
-        // 计算召回数量
-        List<Integer> tagCandidateIds = getSimilarityByWeight(albumSearchByTag,tagSum,EntityType.TAG);
-        List<Integer> authorCandidateIds = getSimilarityByWeight(albumSearchByAuthor,authorSum,EntityType.AUTHOR);
-        List<Integer> circleCandidateIds = getSimilarityByWeight(albumSearchByCircle,circleSum,EntityType.CIRCLE);
-
-        Set<Integer> candidateSet = new HashSet<>();
-        candidateSet.addAll(tagCandidateIds);
-        candidateSet.addAll(authorCandidateIds);
-        candidateSet.addAll(circleCandidateIds);
-        List<Integer> candidateIds = new ArrayList<>(candidateSet);
-        if (candidateIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        // 4. 分批 + 并行查询每批500条
-        int batchSize = 500;
-        int totalBatch = (candidateIds.size() + batchSize - 1) / batchSize;
-
-        List<Future<List<AbstractMap.SimpleEntry<AlbumResponse, Double>>>> futures = new ArrayList<>();
-        for (int i = 0; i < totalBatch; i++) {
-            int start = i * batchSize;
-            int end = Math.min((i + 1) * batchSize, candidateIds.size());
-            List<Integer> batchIds = candidateIds.subList(start, end);
-
-            futures.add(taskExecutor.submit(() -> {
-                List<AlbumResponse> batchAlbums = albumInfoMapper.getAlbumByIds(batchIds);
-                return batchAlbums.stream()
-                        .map(album -> new AbstractMap.SimpleEntry<>(
-                                album,
-                                calcScore(album, tagsWeight, authorsWeight, circlesWeight)
-                        ))
-                        .collect(Collectors.toList());
-            }));
-        }
-
-        // 5. 收集并合并所有批次结果
-        List<AbstractMap.SimpleEntry<AlbumResponse, Double>> allEntries = new ArrayList<>();
-        for (Future<List<AbstractMap.SimpleEntry<AlbumResponse, Double>>> future : futures) {
-            try {
-                allEntries.addAll(future.get());
-            } catch (Exception e) {
-                e.printStackTrace();
+                allAlbumList.addAll(albumList);
+            }
+            if (Objects.equals(type, BusinessConstants.BUSINESS_AUTHOR)) {
+                LambdaQueryWrapper<AlbumAuthor> queryWrapper = new LambdaQueryWrapper<>();
+                queryWrapper.eq(AlbumAuthor::getAuthorId, id)
+                        .last("LIMIT " + recallCount);
+                List<AlbumAuthor> list = albumAuthorService.list(queryWrapper);
+                List<Integer> albumList = list.stream()
+                        .map(AlbumAuthor::getAlbumId)
+                        .toList();
+                allAlbumList.addAll(albumList);
+            }
+            if (Objects.equals(type, BusinessConstants.BUSINESS_CIRCLE)) {
+                LambdaQueryWrapper<AlbumInfo> queryWrapper = new LambdaQueryWrapper<>();
+                queryWrapper.select(AlbumInfo::getId).eq(AlbumInfo::getCircleId,id).last("LIMIT " + recallCount);
+                List<AlbumInfo> albumInfoList = albumInfoService.list(queryWrapper);
+                List<Integer> albumList = albumInfoList.stream().map(AlbumInfo::getId).toList();
+                allAlbumList.addAll(albumList);
             }
         }
 
-        // 6. 按分数降序排序，取前200
-        List<AlbumResponse> res = allEntries.stream()
-                .sorted((e1, e2) -> Double.compare(e2.getValue(), e1.getValue()))
-                .limit(200)
-                .map(Map.Entry::getKey)
-                .toList();
-        return new ArrayList<>(res);
+        return allAlbumList;
     }
-
-    private List<Integer> getSimilarityByWeight(AlbumSearchRequest albumSearchRequest, double weight, EntityType entityType) {
-        EntityTypeDict entityDict = entityTypeDictService.getById(entityType.getCode());
-        // 权重总和 * 权重系数 = 得到召回数量
-        Integer weightCount = (int) Math.floor(weight + entityDict.getRecalledCount());
-        /**
-         * 召回逻辑目前只随机进行取值 （current）
-         *  等待下个版本迭代， 从当前热门候选集中，以及最近更新中取出召回结果
-         */
-        // TODO
-        List<Integer> candidateIds = albumInfoMapper.getCandidateIds(albumSearchRequest,weightCount);
-        return candidateIds;
-    }
-
-    private Double calcScore(AlbumResponse album, Map<Integer, Double> tagsWeight, Map<Integer, Double> authorsWeight, Map<Integer, Double> circlesWeight) {
-        double score = 0.0;
-
-        List<TagVo> tags = album.getTags();
-        if (tags != null) {
-            for (TagVo tag : tags) {
-                score += tagsWeight.getOrDefault(tag.getId(), 0.0);
-            }
-        }
-
-        List<AuthorResponse> authors = album.getAuthorId();
-        if (authors != null) {
-            for (AuthorResponse author : authors) {
-                score += authorsWeight.getOrDefault(author.getId(), 0.0);
-            }
-        }
-
-        CircleVo circleVo = album.getCircleVo();
-        if (circleVo != null) {
-            score += circlesWeight.getOrDefault(circleVo.getCircleId(), 0.0);
-        }
-        return score;
-    }
-
-    private List<Integer> getTopIds(String key, int topN) {
-        Set<Object> entityIds = redisUtil.getLatest(key, topN);
-        if (entityIds == null || entityIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        return entityIds.stream()
-                .map(Object::toString)
-                .map(Integer::valueOf)
+    private List<Integer> extractIds(Map<Object, Double> map) {
+        return map.keySet().stream()
+                .map(id -> Integer.valueOf(id.toString()))
                 .collect(Collectors.toList());
     }
-    private Map<Integer, Double> getScoreMap(String key, List<Integer> ids) {
-        Map<Integer, Double> map = new HashMap<>(ids.size());
-        ids.forEach(id -> {
-            Double score = redisUtil.zScore(key, id);
-            map.put(id, score);
-        });
-        return map;
-    }
-    @Override
-    public List<AlbumResponse> getRecommendAlbums(Integer uid) {
-        return getCandidateAlbums(uid);
-    }
 
-    @Override
-    public void getRecommendList(List<Integer> uid) {
-        uid.forEach(id -> {
-            String key = RedisConfig.USER_RECOMMEND_KEY + id;
-            List<AlbumResponse> recommendAlbums = getRecommendAlbums(id);
-            redisUtil.set(key, recommendAlbums);
-        });
+    private double calcTotalWeight(Map<Object, Double> map) {
+        if (map == null || map.isEmpty()) {
+            return 0.0;
+        }
+        return map.values().stream()
+                .mapToDouble(Double::doubleValue)
+                .sum();
     }
 
     /**
@@ -385,6 +418,96 @@ public class RecommendServiceImpl implements RecommendService {
     @Override
     public PageVo<AlbumResponse> getAllHotRank(PageParamRequest pageParamRequest) {
         String key = RedisConfig.HOT_RANK;
+        return getAlbumResponsePageVo(pageParamRequest, key);
+    }
+
+    @Override
+    public List<AlbumResponse> getInterestListMein() {
+        int uid = StpUtil.getLoginIdAsInt();
+        if (uid <= 0) {
+            throw new AsmrException("回去登录谢谢配合");
+        }
+        // 分三类进行推荐 作者 ， 标签， 社团
+        String tagWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.TAG.getCode();
+        String authorWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.AUTHOR.getCode();
+        String circleWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.CIRCLE.getCode();
+        Map<Object, Double> tagWeight = redisUtil.getLatest(tagWeightKey, 10);
+        Map<Object, Double> authorWeight = redisUtil.getLatest(authorWeightKey, 10);
+        Map<Object, Double> circleWeight = redisUtil.getLatest(circleWeightKey, 10);
+        double tagTotal = calcTotalWeight(tagWeight);
+        double authorTotal = calcTotalWeight(authorWeight);
+        double circleTotal = calcTotalWeight(circleWeight);
+        double total = tagTotal + authorTotal + circleTotal;
+        double tagRatio = total > 0 ? tagTotal / total : 0;
+        double authorRatio = total > 0 ? authorTotal / total : 0;
+        double circleRatio = total > 0 ? circleTotal / total : 0;
+        String[] tagArray = initProbabilityArray(tagWeight);
+        String[] authorArray = initProbabilityArray(authorWeight);
+        String[] circleArray = initProbabilityArray(circleWeight);
+        // 拉取一次的总召回数
+        int totalRecall = 10;
+
+
+        // 按比例添加各维度数组
+        int tagCount = (int) (totalRecall * tagRatio);
+        int authorCount = (int) (totalRecall * authorRatio);
+        int circleCount = totalRecall - tagCount - authorCount;
+
+        List<Map<String, Object>> probabilityArray = new ArrayList<>(totalRecall);
+        // 随机填充
+        Random random = new Random();
+        for (int i = 0; i < tagCount; i++) {
+            Integer id = Integer.valueOf(tagArray[random.nextInt(tagArray.length)]);
+            probabilityArray.add(Map.of("type",BusinessConstants.BUSINESS_TAG,"id",id));
+        }
+        for (int i = 0; i < authorCount; i++) {
+            Integer id = Integer.valueOf(authorArray[random.nextInt(authorArray.length)]);
+            probabilityArray.add(Map.of("type",BusinessConstants.BUSINESS_AUTHOR,"id",id));
+        }
+        for (int i = 0; i < circleCount; i++) {
+            Integer id = Integer.valueOf(circleArray[random.nextInt(circleArray.length)]);
+            probabilityArray.add(Map.of("type",BusinessConstants.BUSINESS_CIRCLE,"id",id));
+        }
+        // 从倒排索引中随机读取该标签下的作品
+        String temp = RedisConfig.SYSTEM_STOCK;
+        List<Object> list = redisUtil.executePipeline(redisConnection -> {
+            for (Map<String, Object> labelMap : probabilityArray) {
+                String key = temp + labelMap.get("type") + ":" + labelMap.get("id");
+                redisConnection.sRandMember(key.getBytes());
+            }
+        });
+
+        return null;
+    }
+    public String[] initProbabilityArray(Map<Object, Double> modelMap) {
+        // key: 标签  value：概率
+        Map<String, Integer> probabilityMap = new HashMap<>();
+        final AtomicInteger n = new AtomicInteger(0);
+
+        modelMap.forEach((k, v) -> {
+            // 放大比例，避免小数精度丢失，例如保留两位小数
+            double probability = (v + 1.0) * 10; // “+1.0” 防止太小或为0
+
+            int p = (int) Math.round(probability);
+            n.addAndGet(p);
+            probabilityMap.put(k.toString(), p);
+        });
+
+        final String[] probabilityArray = new String[n.get()];
+        final AtomicInteger index = new AtomicInteger(0);
+
+        probabilityMap.forEach((labelId, p) -> {
+            int i = index.get();
+            int limit = i + p;
+            while (i < limit && i < probabilityArray.length) {
+                probabilityArray[i++] = labelId;
+            }
+            index.set(limit);
+        });
+
+        return probabilityArray;
+    }
+    private PageVo<AlbumResponse> getAlbumResponsePageVo(PageParamRequest pageParamRequest, String key) {
         int startIndex = (pageParamRequest.getCurrent() - 1) * pageParamRequest.getSize();
         PageVo<AlbumResponse> pageVo = new PageVo<>();
         pageVo.setCurrent(pageParamRequest.getCurrent());
@@ -403,6 +526,9 @@ public class RecommendServiceImpl implements RecommendService {
             pageVo.setPages((int) ((size + pageParamRequest.getSize() - 1) / pageParamRequest.getSize()));
             List<AlbumResponse> albumInfoByIds = albumInfoService.getAlbumInfoByIds(ids);
             pageVo.setRecords(albumInfoByIds);
+        }else {
+            // 缓存压根没有那么返回空对象
+            return null;
         }
         return pageVo;
     }

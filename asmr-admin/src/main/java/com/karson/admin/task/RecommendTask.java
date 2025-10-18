@@ -16,21 +16,6 @@ import java.util.List;
 public class RecommendTask {
     @Autowired
     private RecommendService recommendService;
-    @Autowired
-    private UserActionMapper userActionMapper;
-
-    /**
-     * 个性化推荐
-     */
-    @Scheduled(cron = "0 0 2 * * ?")
-    public void executeRecommendTask() {
-        System.out.println("开始执行推荐任务：" + java.time.LocalDateTime.now());
-        // TODO: 调用你的推荐逻辑
-        // 获取近期有活动的用户
-       List<Integer> userIds = userActionMapper.getActiveUser();
-       recommendService.getRecommendList(userIds);
-       System.out.println("结束时间：" + java.time.LocalDateTime.now());
-    }
 
     /**
      * 热门推荐

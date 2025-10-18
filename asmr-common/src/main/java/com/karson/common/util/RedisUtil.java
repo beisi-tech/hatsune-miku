@@ -5,9 +5,7 @@ import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.*;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -39,10 +37,12 @@ public class RedisUtil {
     }
     /**
      * 通用 Pipeline 执行器
+     *
      * @param callback 回调函数，内部通过 connection 执行 Redis 操作
+     * @return
      */
-    public void executePipeline(Consumer<RedisConnection> callback) {
-        redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+    public List<Object> executePipeline(Consumer<RedisConnection> callback) {
+        return redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
             callback.accept(connection);
             return null;
         });
@@ -354,9 +354,21 @@ public class RedisUtil {
      * @param count 需要获取的条数
      * @return 元素集合（按倒序返回）
      */
-    public Set<Object> getLatest(String key, long count) {
+    public Map<Object, Double> getLatest(String key, long count) {
         ZSetOperations<String, Object> zset = redisTemplate.opsForZSet();
-        return zset.reverseRange(key, 0, count - 1);
+        Set<ZSetOperations.TypedTuple<Object>> tuples = zset.reverseRangeWithScores(key, 0, count - 1);
+
+        if (tuples == null || tuples.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        return tuples.stream()
+                .collect(Collectors.toMap(
+                        ZSetOperations.TypedTuple::getValue,
+                        ZSetOperations.TypedTuple::getScore,
+                        (oldV, newV) -> oldV,   // 如果重复 key，保留旧值
+                        LinkedHashMap::new      // 保留原顺序（按 score 排序）
+                ));
     }
     /**
      * 获取 ZSet 分页数据（按 score 倒序）
