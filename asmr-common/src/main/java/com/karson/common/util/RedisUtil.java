@@ -387,6 +387,39 @@ public class RedisUtil {
         return zset.reverseRange(key, start, end);
     }
     /**
+     * 随机从 ZSet 中抽取指定数量的 member
+     * @param key ZSet key
+     * @param count 抽取数量
+     * @param <T> member 类型
+     * @return 抽取结果集合
+     */
+    public <T> List<T> randomMembers(String key, int count) {
+        if (count <= 0) {
+            return Collections.emptyList();
+        }
+
+        ZSetOperations<String, Object> zSetOps = redisTemplate.opsForZSet();
+        long size = Optional.ofNullable(zSetOps.size(key)).orElse(0L);
+
+        if (size == 0) {
+            return Collections.emptyList();
+        }
+
+        // 随机索引，利用 reverseRange + 随机选
+        Set<Object> members = new HashSet<>();
+        Random random = new Random();
+
+        List<Object> allMembers = new ArrayList<>(zSetOps.range(key, 0, size - 1));
+
+        while (members.size() < count && members.size() < allMembers.size()) {
+            members.add(allMembers.get(random.nextInt(allMembers.size())));
+        }
+
+        return members.stream()
+                .map(o -> (T) o)
+                .collect(Collectors.toList());
+    }
+    /**
      * 删除整个 ZSet
      * @param key ZSet 的 key
      */

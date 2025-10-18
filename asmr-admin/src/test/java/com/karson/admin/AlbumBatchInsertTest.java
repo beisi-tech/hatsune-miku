@@ -214,7 +214,7 @@ public class AlbumBatchInsertTest {
     @Test
     public void RandPushTest() {
         long start = System.nanoTime();
-        List<AlbumResponse> interestListMein = recommendService.getInterestListMein();
+        List<Integer> interestListMein = recommendService.getInterestListMein(1);
         long end = System.nanoTime(); // 结束时间
         double durationMs = (end - start) / 1_000_000.0;
 

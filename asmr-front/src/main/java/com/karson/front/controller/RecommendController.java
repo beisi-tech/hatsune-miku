@@ -42,8 +42,8 @@ public class RecommendController {
     }
     @Operation(summary = "云梦眠荐列表拉取")
     @GetMapping("/interest/mein")
-    public CommonResult<List<AlbumResponse>> getInterestListMein() {
-        List<AlbumResponse> albumResponses = recommendService.getInterestListMein();
+    public CommonResult<List<AlbumResponse>> getInterestListMein(@RequestParam(required = false) List<Integer> ids) {
+        List<AlbumResponse> albumResponses = recommendService.getInterestWithDistinct(ids);
         return CommonResult.success(albumResponses);
     }
 }

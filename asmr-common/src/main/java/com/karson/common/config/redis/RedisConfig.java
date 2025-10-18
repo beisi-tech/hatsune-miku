@@ -46,6 +46,7 @@ public class RedisConfig {
 
     /** 系统库 */
     public static final String SYSTEM_STOCK = "system:stock:";
+    public static final String SYSTEM_HISTORY_TEMP = "system:temp:";
 
 
 

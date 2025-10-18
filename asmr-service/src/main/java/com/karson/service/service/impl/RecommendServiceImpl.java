@@ -28,6 +28,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 
@@ -67,6 +69,8 @@ public class RecommendServiceImpl implements RecommendService {
     @Qualifier("asyncExecutor")
     @Autowired
     private ThreadPoolTaskExecutor threadPoolExecutor;
+    @Autowired
+    private RedisTemplate redisTemplate;
 
     private final ConcurrentHashMap<Integer, ReentrantLock> userLocks = new ConcurrentHashMap<>();
 
@@ -422,11 +426,7 @@ public class RecommendServiceImpl implements RecommendService {
     }
 
     @Override
-    public List<AlbumResponse> getInterestListMein() {
-        int uid = StpUtil.getLoginIdAsInt();
-        if (uid <= 0) {
-            throw new AsmrException("回去登录谢谢配合");
-        }
+    public List<Integer> getInterestListMein(int uid) {
         // 分三类进行推荐 作者 ， 标签， 社团
         String tagWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.TAG.getCode();
         String authorWeightKey = RedisConfig.USER_WEIGHT_KEY + uid + ":" + EntityType.AUTHOR.getCode();
@@ -476,9 +476,42 @@ public class RecommendServiceImpl implements RecommendService {
                 redisConnection.sRandMember(key.getBytes());
             }
         });
-
-        return null;
+        Set<Integer> finalVideoIds = list.stream()
+                .filter(Objects::nonNull)
+                .map(o -> Integer.parseInt(o.toString()))
+                .collect(Collectors.toSet());
+        String historyKey = RedisConfig.SYSTEM_HISTORY_TEMP + uid;
+        List<Integer> filterIds = finalVideoIds.stream().filter(id -> {
+            return !redisUtil.sIsMember(historyKey, id);
+        }).toList();
+        return new ArrayList<>(filterIds);
     }
+
+    @Override
+    public List<AlbumResponse> getInterestWithDistinct(List<Integer> ids) {
+        //拉取下一批推荐列表时，将已经推荐过给用户的作品存到暂存库中
+        int uid = StpUtil.getLoginIdAsInt();
+        if (ids != null && !ids.isEmpty()) {
+            //暂存历史记录
+            String historyKey = RedisConfig.SYSTEM_HISTORY_TEMP + uid;
+            redisUtil.executePipeline(redisConnection -> {
+               for (Integer id : ids) {
+                   redisConnection.setCommands().sAdd(historyKey.getBytes(),id.toString().getBytes());
+               }
+            });
+            // 1 天内不推荐已推荐过内容
+            redisUtil.expire(historyKey,RedisConfig.CACHE_TTL_SECONDS * 24);
+        }
+        List<Integer> interestListMein = getInterestListMein(uid);
+        if (interestListMein.size() < 10){
+            // 不足10 条 从热门中随机抽取补全
+            String hotKey = RedisConfig.HOT_RANK;
+            List<Integer> hotAlbumIds = redisUtil.randomMembers(hotKey, 10 - interestListMein.size());
+            interestListMein.addAll(hotAlbumIds);
+        }
+        return albumInfoMapper.getAlbumByIds(interestListMein);
+    }
+
     public String[] initProbabilityArray(Map<Object, Double> modelMap) {
         // key: 标签  value：概率
         Map<String, Integer> probabilityMap = new HashMap<>();

@@ -49,5 +49,12 @@ public interface RecommendService {
      * 云梦眠荐列表拉取 （根据用户兴趣偏好进行个性化推荐）
      * @return
      */
-    List<AlbumResponse> getInterestListMein();
+    List<Integer> getInterestListMein(int uid);
+
+    /**
+     * 获取用户去重后的列表，以及热门补全10条数据
+     * @param ids
+     * @return
+     */
+    List<AlbumResponse> getInterestWithDistinct(List<Integer> ids);
 }
