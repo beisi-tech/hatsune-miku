@@ -127,7 +127,7 @@ public class AlbumBatchInsertTest {
         log.info("【HotValue定时任务】开始执行：{}", startTime);
 
         try {
-            albumInfoService.calculateHotValue();
+            albumInfoService.recommendAllHotRank();
             long end = System.currentTimeMillis();
             LocalDateTime endTime = LocalDateTime.now();
             log.info("【HotValue定时任务】执行结束：{}，耗时：{} ms", endTime, (end - start));

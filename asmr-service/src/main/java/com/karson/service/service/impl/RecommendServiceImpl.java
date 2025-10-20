@@ -561,7 +561,7 @@ public class RecommendServiceImpl implements RecommendService {
             List<AlbumResponse> albumInfoByIds = albumInfoService.getAlbumInfoByIds(ids);
             pageVo.setRecords(albumInfoByIds);
         }else {
-            // 缓存压根没有那么返回空对象
+            // 缓存压根没有，那么返回空对象
             return null;
         }
         return pageVo;
