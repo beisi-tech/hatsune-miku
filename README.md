@@ -41,7 +41,11 @@ JDK 17  + Spring Boot + MyBatis-plus + Mysql + Redis + RabbitMq + minio
 | Vue 3.x                        |
 | Element - plus 2.11.3          |
 
-
+### <font style="color:#404040;">个性化推荐列表流程</font>
+#### 用户拉取推荐列表流程
+![输入图片说明](assert/Snipaste_2025-10-20_20-59-27.png)
+#### 推荐列表拉取流程
+![输入图片说明](Snipaste_2025-10-20_21-00-24.png)
 ### 项目功能
 
 ![输入图片说明](assert/image-20251020172512442.png)
