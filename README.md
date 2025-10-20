@@ -47,8 +47,10 @@ JDK 17  + Spring Boot + MyBatis-plus + Mysql + Redis + RabbitMq + minio
 ![输入图片说明](assert/Snipaste_2025-10-20_20-59-27.png)
 #### 推荐列表拉取流程
 ![输入图片说明](assert/Snipaste_2025-10-20_21-00-24.png)
+### 热门推荐流程
+#### 热门列表推荐定时任务拉取流程
+![输入图片说明](assert/Snipaste_2025-10-20_23-41-14.png)
 ### 项目功能
-
 ![输入图片说明](assert/image-20251020172512442.png)
 
 ### 项目运行截图
