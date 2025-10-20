@@ -9,6 +9,7 @@
 #### 前端技术选型
 
 Vue3 + TypeScript + axios + Pinia + VueRouter + Element-Plus
+[这个是前端的项目连接](http://)
 
 ```vue
 1、下载依赖
