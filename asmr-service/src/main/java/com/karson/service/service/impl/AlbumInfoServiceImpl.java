@@ -303,7 +303,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     }
 
     @Override
-    public void calculateHotValue() {
+    public void recommendAllHotRank() {
         TopKDTO topK = new TopKDTO(100, new PriorityQueue<HotWorkVo>(100, Comparator.comparing(HotWorkVo::getHot)));
         int limit = 1000;
         // 行为权重表只查一次（因为对所有专辑都一样）

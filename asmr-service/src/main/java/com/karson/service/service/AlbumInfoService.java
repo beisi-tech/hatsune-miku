@@ -40,7 +40,7 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
 
     void computedRate();
 
-    void calculateHotValue();
+    void recommendAllHotRank();
 
     double computeHotScore(ActionCounts actionCounts, Map<String, Double> weightMap);
 
