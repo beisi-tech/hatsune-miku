@@ -112,7 +112,7 @@ public class SaTokenConfigure implements WebMvcConfigurer {
                             // 允许所有请求方式
                             .setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE, HEAD,PUT")
                             // 允许的header参数
-                            .setHeader("Access-Control-Allow-Headers", "access-control-allow-origin, authority, content-type, version-info, X-Requested-With,token")
+                            .setHeader("Access-Control-Allow-Headers", "access-control-allow-origin, authority, content-type, version-info, X-Requested-With,token,storage-type")
                             .setHeader("Access-Control-Allow-Credentials", "true")
                             // 有效时间
                             .setHeader("Access-Control-Max-Age", "3600");

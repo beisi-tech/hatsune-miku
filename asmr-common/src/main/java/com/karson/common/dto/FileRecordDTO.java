@@ -2,6 +2,9 @@ package com.karson.common.dto;
 
 import lombok.Data;
 
+/**
+ * @author ZKS
+ */
 @Data
 public class FileRecordDTO {
 

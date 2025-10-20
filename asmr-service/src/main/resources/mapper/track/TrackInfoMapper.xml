@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.TrackInfoMapper">
+    <resultMap id="TrackResponseMap" type="com.karson.common.response.TrackResponse">
+        <!-- 基本字段 -->
+        <id property="id" column="id"/>
+        <result property="albumId" column="album_id"/>
+        <result property="orderNum" column="order_num"/>
+        <result property="trackTitle" column="track_title"/>
+        <result property="coverUrl" column="cover_url"/>
+        <result property="mediaDuration" column="media_duration"/>
+
+        <!-- 一对多：TrackRate -->
+        <collection property="trackRate" ofType="com.karson.common.model.TrackRate">
+            <id property="id" column="rate_id"/>
+            <result property="trackId" column="track_id"/>
+            <result property="mediaUrl" column="media_url"/>
+            <result property="mediaType" column="media_type"/>
+            <result property="mediaSize" column="media_size"/>
+            <result property="mediaFileName" column="media_file_name"/>
+        </collection>
+
+        <!-- 一对多：Subtitles（如果有表 ar_subtitles） -->
+        <collection property="subtitles" ofType="com.karson.common.model.Subtitles">
+            <id property="id" column="subtitle_id"/>
+            <result property="fileFormat" column="file_format"/>
+            <result property="fileName" column="file_name"/>
+            <result property="filePath" column="file_path"/>
+        </collection>
+    </resultMap>
+
+    <select id="getTrackInfo" resultMap="TrackResponseMap">
+        SELECT
+            ati.id,
+            ati.album_id,
+            ati.order_num,
+            ati.track_title,
+            ati.media_duration,
+            ati.cover_url,
+            atr.id AS rate_id,
+            atr.track_id,
+            atr.media_url,
+            atr.media_file_name,
+            atr.media_type,
+            atr.media_size,
+            sub.id AS subtitle_id,
+            sub.file_name,
+            sub.file_path,
+            sub.file_format,
+            sub.file_size
+        FROM ar_track_info ati
+                 LEFT JOIN ar_track_rate atr
+                           ON ati.id = atr.track_id
+                 LEFT JOIN ar_subtitles sub
+                           ON ati.id = sub.track_id
+        WHERE ati.album_id = #{albumId}
+        order by ati.order_num
+    </select>
+    <select id="getLastDayRecords" resultType="com.karson.common.model.TrackInfo">
+        SELECT id,
+               album_id,
+               track_title,
+               order_num,
+               cover_url,
+               media_duration,
+               status,
+               completed_view_rate,
+               created_at,
+               updated_at,
+               is_deleted
+        FROM ar_track_info
+        WHERE created_at >= NOW() - INTERVAL 1 DAY and is_deleted = 0
+    </select>
+    <select id="getTrackByAlbumId" resultType="com.karson.common.model.TrackInfo">
+        select id,
+               album_id,
+               track_title,
+               order_num,
+               cover_url,
+               media_duration,
+               status,
+               completed_view_rate,
+               created_at,
+               updated_at,
+               is_deleted
+        from ar_track_info
+        where is_deleted = 0
+          and album_id = #{albumId}
+    </select>
+</mapper>

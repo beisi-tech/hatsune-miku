@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.HotRecommendMapper">
+
+    <resultMap id="BaseResultMap" type="com.karson.common.model.HotRecommend">
+            <id property="id" column="id" />
+            <result property="messageId" column="message_id" />
+            <result property="hotScore" column="hot_score" />
+            <result property="rankIndex" column="rank_index" />
+            <result property="term" column="term" />
+            <result property="rankDate" column="rank_date" />
+            <result property="status" column="status" />
+            <result property="createdAt" column="created_at" />
+            <result property="updatedAt" column="updated_at" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,message_id,hot_score,rank_index,term,rank_date,
+        status,created_at,updated_at
+    </sql>
+    <select id="getLastRecommend" resultType="java.lang.Integer">
+        SELECT message_id
+        FROM ar_hot_recommend
+        WHERE rank_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        ORDER BY rank_index ASC
+        LIMIT 20
+    </select>
+</mapper>

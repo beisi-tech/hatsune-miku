@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.UserTrackPlaybackMapper">
+
+    <resultMap id="BaseResultMap" type="com.karson.common.model.UserTrackPlayback">
+            <id property="id" column="id" />
+            <result property="userId" column="user_id" />
+            <result property="trackId" column="track_id" />
+            <result property="completeRate" column="complete_rate" />
+            <result property="isCompleted" column="is_completed" />
+            <result property="createdAt" column="created_at" />
+    </resultMap>
+    <insert id="insertOrUpdate" parameterType="com.karson.common.model.UserTrackPlayback">
+        INSERT INTO ar_user_track_playback (user_id, track_id, complete_rate, is_completed, created_at)
+        VALUES (#{userId}, #{trackId}, #{completeRate}, #{isCompleted}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             complete_rate = VALUES(complete_rate),
+                             is_completed = VALUES(is_completed),
+                             created_at = NOW();
+    </insert>
+
+</mapper>

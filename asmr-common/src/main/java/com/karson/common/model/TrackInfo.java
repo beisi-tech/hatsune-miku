@@ -47,7 +47,10 @@ public class TrackInfo implements Serializable {
      * 声音媒体时长，单位秒
      */
     private BigDecimal mediaDuration;
-
+    /**
+     * 单曲的完播率
+     */
+    private BigDecimal completedViewRate;
 
     /**
      * 声音状态 0501-审核通过 0502"-审核不通过

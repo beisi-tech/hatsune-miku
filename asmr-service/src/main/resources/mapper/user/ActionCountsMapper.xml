@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.karson.service.dao.ActionCountsMapper">
+
+    <resultMap id="BaseResultMap" type="com.karson.common.model.ActionCounts">
+            <id property="businessId" column="business_id" />
+            <id property="messageId" column="message_id" />
+            <result property="likeCount" column="like_count" />
+            <result property="dislikeCount" column="dislike_count" />
+            <result property="favoriteCount" column="favorite_count" />
+            <result property="updateTime" column="update_time" />
+    </resultMap>
+    <insert id="incrementLikeCount" parameterType="map">
+        INSERT INTO ar_action_counts (business_id, message_id, type, like_count, update_time)
+        VALUES (#{businessId}, #{messageId}, #{type}, #{value}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             like_count = like_count + #{value},
+                             update_time = NOW()
+    </insert>
+    <update id="incrementDisLikeCount">
+        INSERT INTO ar_action_counts (business_id, message_id, type, dislike_count, update_time)
+        VALUES (#{businessId}, #{messageId}, #{type}, #{value}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             dislike_count = dislike_count + #{value},
+                             update_time = NOW()
+    </update>
+    <update id="incrementFavCount">
+        INSERT INTO ar_action_counts (business_id, message_id, type, favorite_count, update_time)
+        VALUES (#{businessId}, #{messageId}, #{type}, #{value}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             favorite_count = favorite_count + #{value},
+                             update_time = NOW()
+    </update>
+    <update id="incrementPvCount">
+        INSERT INTO ar_action_counts (business_id, message_id, type, click_count,update_time)
+        VALUES (#{businessId}, #{messageId}, #{type}, #{value}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             click_count = click_count + #{value},
+                             update_time = NOW()
+    </update>
+    <update id="incrementPlayCount">
+        INSERT INTO ar_action_counts (business_id, message_id, type, play_count,update_time)
+        VALUES (#{businessId}, #{messageId}, #{type}, #{value}, NOW())
+        ON DUPLICATE KEY UPDATE
+                             play_count = play_count + #{value},
+                             update_time = NOW()
+    </update>
+</mapper>

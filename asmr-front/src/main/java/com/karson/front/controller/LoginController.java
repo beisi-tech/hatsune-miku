@@ -23,7 +23,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * 登录测试
+ * 登录
+ * @author ZKS
  */
 @RestController
 @RequestMapping("/api/user")

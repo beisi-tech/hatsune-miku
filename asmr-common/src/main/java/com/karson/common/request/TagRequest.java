@@ -7,6 +7,8 @@ import java.util.Date;
 @Data
 public class TagRequest {
 
+    @Schema(description="标签id")
+    private Integer id;
     @Schema(description="标签名称（字符串，必填）")
     private String name;
     @Schema(description="标签创建时间戳")

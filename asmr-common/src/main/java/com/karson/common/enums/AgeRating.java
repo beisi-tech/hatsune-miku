@@ -2,6 +2,12 @@ package com.karson.common.enums;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;
+import lombok.Setter;
+
+/**
+ * @author ZKS
+ */
+
 
 public enum AgeRating implements BaseEnum {
 
@@ -25,17 +31,9 @@ public enum AgeRating implements BaseEnum {
         return code;
     }
 
-    public void setCode(Integer code) {
-        this.code = code;
-    }
-
     @Override
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     public static AgeRating fromCode(int code) {

@@ -1,22 +1,19 @@
 package com.karson.common.request;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+
 import com.karson.common.enums.AgeRating;
 import com.karson.common.model.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.math.BigDecimal;
-import java.util.Date;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Schema(description = "专辑请求对象")
 public class AlbumRequest extends BaseEntity {
+
+    private Integer id;
     /**
      * 用户id
      */

@@ -7,11 +7,13 @@ import java.util.Date;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.karson.common.enums.AgeRating;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 /**
  * 专辑信息
+ * @author ZKS
  * @TableName ar_album_info
  */
 @TableName(value ="ar_album_info")
@@ -30,10 +32,14 @@ public class AlbumInfo {
     private String coverUrl;
     @Schema(description="年龄分级")
     private AgeRating ageRating;
-    @Schema(description="专辑评分")
-    private BigDecimal qualityScore;
+    @Schema(description="热度值")
+    private BigDecimal hotScore;
+    @Schema(description="完播率")
+    private BigDecimal completeRate;
     @Schema(description="创建时间")
     private Date createdAt;
     @Schema(description="")
     private Date updatedAt;
+    @JsonIgnore
+    private Boolean isDeleted;
 }

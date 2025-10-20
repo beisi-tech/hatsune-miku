@@ -62,7 +62,9 @@ public class AuthorController {
     @Operation(summary = "修改作者")
     @PutMapping("/update")
     public CommonResult<String> update (@RequestBody @Validated AuthorUpdateRequest request) {
-        if (null == request.getId() || request.getId() <= 0) return CommonResult.validateFailed("id不合法");
+        if (null == request.getId() || request.getId() <= 0) {
+            return CommonResult.validateFailed("id不合法");
+        }
         LambdaQueryWrapper<Author> authorQueryWrapper = new LambdaQueryWrapper<>();
         authorQueryWrapper.eq(Author::getName, request.getName());
         authorQueryWrapper.ne(Author::getId, request.getId());
@@ -81,14 +83,18 @@ public class AuthorController {
     @Operation(summary = "根据id查询作者")
     @GetMapping("/getAuthorById/{id}")
     public CommonResult<Author> getAuthorById(@PathVariable Integer id) {
-        if (null == id || id <= 0) return CommonResult.validateFailed("id不合法");
+        if (null == id || id <= 0) {
+            return CommonResult.validateFailed("id不合法");
+        }
         Author author = authorService.getById(id);
         return CommonResult.success(author);
     }
     @Operation(summary = "根据作品Id查询作者")
     @GetMapping("/getAuthorByAlbumId/{id}")
     public CommonResult<List<AuthorTempVo>> getAuthorByAlbumId(@PathVariable Integer id) {
-        if (null == id || id <= 0) return CommonResult.validateFailed("id不合法");
+        if (null == id || id <= 0) {
+            return CommonResult.validateFailed("id不合法");
+        }
         LambdaQueryWrapper<AlbumAuthor> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(AlbumAuthor::getAlbumId,id);
         List<AlbumAuthor> albumAuthorList = albumAuthorService.list(wrapper);
