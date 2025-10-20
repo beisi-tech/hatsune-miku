@@ -43,7 +43,7 @@ JDK 17  + Spring Boot + MyBatis-plus + Mysql + Redis + RabbitMq + minio
 
 ### 项目功能
 
-![](https://cdn.nlark.com/yuque/0/2025/png/51524607/1760944369127-3d88cd04-c51c-400d-b018-3b7444a03fed.png)
+![image-20251020172316766](F:\workspace\asmr\image-20251020172316766.png)
 
 ### 项目运行截图
 
