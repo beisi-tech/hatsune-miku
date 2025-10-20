@@ -62,7 +62,9 @@ public class UserEntityWeightServiceImpl extends ServiceImpl<UserEntityWeightMap
 
         // 1. 获取 Redis 当前最小权重
         Map<Object, Double> latest = redisUtil.getLatest(weightKey, 20);
-        double minScore = latest.isEmpty() ? 0 : (double) latest.get(latest.size() - 1);
+        double minScore = latest.values().stream()
+                .min(Double::compare)
+                .orElse(0.0);
         // 2. 批量处理 userEntityWeightList
         redisUtil.executePipeline(connection -> {
             for (UserEntityWeight userEntityWeight : userEntityWeightList) {
@@ -80,12 +82,12 @@ public class UserEntityWeightServiceImpl extends ServiceImpl<UserEntityWeightMap
                 }
             }
         });
-
-        // 3. 裁剪 ZSet，保留前 20 条最高权重
+        int cutSize = 100;
+        // 3. 裁剪 ZSet，保留前 100 条最高权重，保留 多一点 缓存数据让其更新时更容易命中缓存
         long size = redisUtil.size(weightKey);
-        if (size > 20) {
+        if (size > cutSize) {
             // 删除分数最小的部分
-            redisUtil.removeRange(weightKey, 0, size - 21);
+            redisUtil.removeRange(weightKey, 0, size - cutSize);
         }
 
         // 4. 保存数据库
@@ -97,8 +99,9 @@ public class UserEntityWeightServiceImpl extends ServiceImpl<UserEntityWeightMap
             userEntityWeight = new UserEntityWeight();
         }
         userEntityWeight.setEntityId(entityId);
+        double v = userEntityWeight.getWeight() + deltaW > 0 ? userEntityWeight.getWeight() + deltaW : 0;
         userEntityWeight.setWeight(
-                BigDecimal.valueOf(userEntityWeight.getWeight() + deltaW)
+                BigDecimal.valueOf(v)
                         .setScale(2, RoundingMode.HALF_UP)
                         .doubleValue()
         );

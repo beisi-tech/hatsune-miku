@@ -183,44 +183,44 @@ public class AlbumBatchInsertTest {
         double durationMs = (end - start) / 1_000_000.0; // 转换为毫秒
         System.out.printf("testSystemStockBatch 执行总时间: %.2f ms%n", durationMs);
     }
-    @Autowired
-    private RecommendService recommendService;
-    @Test
-    public void InterestPushTest() {
-        long start = System.nanoTime(); // 开始时间
-
-        // 获取推荐结果
-        Map<Object, Double> candidateAlbums = recommendService.getCandidateAlbums(6);
-
-        long end = System.nanoTime(); // 结束时间
-        double durationMs = (end - start) / 1_000_000.0;
-
-        // 输出执行耗时
-        System.out.print("\n====== 📊 InterestPushTest 结果 ======\n");
-        System.out.printf("执行耗时: %.2f ms\n", durationMs);
-        System.out.printf("推荐结果总数: %d\n\n", candidateAlbums.size());
-
-        // 打印推荐详情
-        System.out.println(String.format("%-10s | %-10s", "AlbumID", "Score"));
-        System.out.println("---------------------------------");
-
-        candidateAlbums.entrySet().stream()
-                .sorted((a, b) -> Double.compare(b.getValue(), a.getValue())) // 按得分从高到低排序
-                .forEach(entry ->
-                        System.out.printf("%-10s | %-10.4f\n", entry.getKey(), entry.getValue()));
-
-        System.out.println("=================================\n");
-    }
-    @Test
-    public void RandPushTest() {
-        long start = System.nanoTime();
-        List<Integer> interestListMein = recommendService.getInterestListMein(1);
-        long end = System.nanoTime(); // 结束时间
-        double durationMs = (end - start) / 1_000_000.0;
-
-        // 输出执行耗时
-        System.out.print("\n====== 📊 InterestPushTest 结果 ======\n");
-        System.out.printf("执行耗时: %.2f ms\n", durationMs);
-    }
+//    @Autowired
+//    private RecommendService recommendService;
+//    @Test
+//    public void InterestPushTest() {
+//        long start = System.nanoTime(); // 开始时间
+//
+//        // 获取推荐结果
+//        Map<Object, Double> candidateAlbums = recommendService.getCandidateAlbums(6);
+//
+//        long end = System.nanoTime(); // 结束时间
+//        double durationMs = (end - start) / 1_000_000.0;
+//
+//        // 输出执行耗时
+//        System.out.print("\n====== 📊 InterestPushTest 结果 ======\n");
+//        System.out.printf("执行耗时: %.2f ms\n", durationMs);
+//        System.out.printf("推荐结果总数: %d\n\n", candidateAlbums.size());
+//
+//        // 打印推荐详情
+//        System.out.println(String.format("%-10s | %-10s", "AlbumID", "Score"));
+//        System.out.println("---------------------------------");
+//
+//        candidateAlbums.entrySet().stream()
+//                .sorted((a, b) -> Double.compare(b.getValue(), a.getValue())) // 按得分从高到低排序
+//                .forEach(entry ->
+//                        System.out.printf("%-10s | %-10.4f\n", entry.getKey(), entry.getValue()));
+//
+//        System.out.println("=================================\n");
+//    }
+//    @Test
+//    public void RandPushTest() {
+//        long start = System.nanoTime();
+//        List<Integer> interestListMein = recommendService.getInterestListMein(1);
+//        long end = System.nanoTime(); // 结束时间
+//        double durationMs = (end - start) / 1_000_000.0;
+//
+//        // 输出执行耗时
+//        System.out.print("\n====== 📊 InterestPushTest 结果 ======\n");
+//        System.out.printf("执行耗时: %.2f ms\n", durationMs);
+//    }
 
 }

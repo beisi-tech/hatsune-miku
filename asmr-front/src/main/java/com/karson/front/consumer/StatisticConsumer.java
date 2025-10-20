@@ -27,7 +27,7 @@ public class StatisticConsumer {
         JSON json = JSONUtil.parse(message);
         StatisticMessageDTO messageDTO = json.toBean(StatisticMessageDTO.class);
         //message 包含 type(操作类型)、实体id entityType（业务类型）
-        IStatisticService strategy = factory.getStrategy(StatisticType.valueOf(messageDTO.getType().toUpperCase()));
+        IStatisticService strategy = factory.getStrategy(StatisticType.fromCode(messageDTO.getType()));
         strategy.changeCount(messageDTO.getMessageId(), messageDTO.getBusinessId(), messageDTO.getDelta(),messageDTO.getEntityType());
     }
 }

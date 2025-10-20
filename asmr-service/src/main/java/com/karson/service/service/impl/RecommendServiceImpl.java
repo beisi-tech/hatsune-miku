@@ -69,8 +69,6 @@ public class RecommendServiceImpl implements RecommendService {
     @Qualifier("asyncExecutor")
     @Autowired
     private ThreadPoolTaskExecutor threadPoolExecutor;
-    @Autowired
-    private RedisTemplate redisTemplate;
 
     private final ConcurrentHashMap<Integer, ReentrantLock> userLocks = new ConcurrentHashMap<>();
 
@@ -88,13 +86,16 @@ public class RecommendServiceImpl implements RecommendService {
             pageVo.setCurrent(pageParamRequest.getCurrent());
             pageVo.setSize(pageParamRequest.getSize());
             Map<Object, Double> candidateAlbums = getCandidateAlbums(uid);
-            if (candidateAlbums == null){
+            if (candidateAlbums != null && candidateAlbums.isEmpty()){
                 // 没有推荐数据，用户没有任何行为的时候不予推荐
                 return new PageVo<>();
             }
-            List<Integer> albumIdList = candidateAlbums.keySet().stream()
-                    .map(id -> (Integer) id)
-                    .toList();
+            List<Integer> albumIdList = null;
+            if (candidateAlbums != null) {
+                albumIdList = candidateAlbums.keySet().stream()
+                        .map(id -> (Integer) id)
+                        .toList();
+            }
             // 当前页
             int current = pageParamRequest.getCurrent();
             // 每页条数
@@ -127,7 +128,7 @@ public class RecommendServiceImpl implements RecommendService {
                 }
             }
         }
-        // 4. 无论逻辑是否过期，先返回旧缓存
+        // 4. 逻辑过期，先返回旧缓存，后台重建缓存
         return pageVo;
     }
     @Override

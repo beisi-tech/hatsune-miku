@@ -5,6 +5,9 @@ import com.karson.common.model.StorageConfig;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
+/**
+ * @author ZKS
+ */
 @Getter
 public class StorageConfigUpdateEvent extends ApplicationEvent {
 

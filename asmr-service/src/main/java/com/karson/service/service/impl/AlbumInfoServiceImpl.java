@@ -356,10 +356,14 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         double completeViewScore = actionCounts.getPlayCount() * completionWeight;
 
         // 时间衰减因子（新内容加成）
-        long daysSinceCreated = ChronoUnit.DAYS.between(
-                actionCounts.getCreateTime().toInstant(),
-                Instant.now()
-        );
+        long daysSinceCreated = 1;
+        if (actionCounts.getCreateTime() != null){
+            daysSinceCreated = ChronoUnit.DAYS.between(
+                    actionCounts.getCreateTime().toInstant(),
+                    Instant.now()
+            );
+        }
+
         double timeFactor = Math.max(0.1, 1.0 - (daysSinceCreated / 365.0));
         // 最终热度值
         return Math.floor((clickScore + favScore + likeScore + playScore + completeViewScore) * timeFactor);

@@ -43,4 +43,18 @@ public enum StatisticType {
     public String getType() {
         return type;
     }
+
+    /**
+     * 自定义解析方法
+     * @param code
+     * @return
+     */
+    public static StatisticType fromCode(String code) {
+        for (StatisticType type : values()) {
+            if (type.name().equalsIgnoreCase(code) || type.type.equalsIgnoreCase(code)) {
+                return type;
+            }
+        }
+        throw new IllegalArgumentException("Invalid StatisticType: " + code);
+    }
 }
