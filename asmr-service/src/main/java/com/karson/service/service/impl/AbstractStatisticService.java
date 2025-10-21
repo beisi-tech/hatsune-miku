@@ -22,13 +22,12 @@ public abstract class AbstractStatisticService implements IStatisticService {
      * 增加或减少计数
      *
      * @param id         实体ID
-     * @param businessId 业务ID
      * @param delta      正数增加，负数减少
      * @param entityType 类型
      */
     @Override
-    public void changeCount(Integer id, Integer businessId, Integer delta, String entityType) {
-        StaticMessage key = new StaticMessage(id, businessId, entityType);
+    public void changeCount(Integer id, Integer delta, String entityType) {
+        StaticMessage key = new StaticMessage(id,entityType);
         countMap.computeIfAbsent(key, k -> new LongAdder()).add(delta);
     }
 

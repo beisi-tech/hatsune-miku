@@ -14,7 +14,6 @@ public class StatisticMessageDTO implements Serializable {
     private static final long serialVersionUID = 1L;
     private String type;
     private Integer messageId;
-    private Integer businessId;
     private String entityType;
     private Integer delta;
 }

@@ -21,7 +21,6 @@ public class FavoriteStatisticService extends AbstractStatisticService {
     protected void flushToDatabase(StaticMessage key, long count) {
         actionCountsMapper.incrementFavCount(
                 key.getMessageId(),
-                key.getBusinessId(),
                 count,
                 key.getType()
         );

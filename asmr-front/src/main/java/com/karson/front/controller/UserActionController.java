@@ -34,11 +34,11 @@ public class UserActionController {
 
     @Operation(summary = "获取用户对专辑的行为状态")
     @GetMapping("/getActionStatus")
-    public CommonResult<ActionStatusVo> getActionStatus(@RequestParam Integer albumId,@RequestParam String type,@RequestParam Integer businessId) {
+    public CommonResult<ActionStatusVo> getActionStatus(@RequestParam Integer albumId,@RequestParam String type) {
         if (albumId != null && albumId <= 0) {
             return CommonResult.failed(ExceptionCodeEnum.VALIDATE_FAILED);
         }
-        ActionStatusVo actionStatusVo =  userActionService.getActionStatus(albumId,type,businessId);
+        ActionStatusVo actionStatusVo =  userActionService.getActionStatus(albumId,type);
         return CommonResult.success(actionStatusVo);
     }
     @Operation(summary = "用户播放行为记录")

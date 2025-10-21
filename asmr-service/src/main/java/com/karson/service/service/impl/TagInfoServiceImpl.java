@@ -14,7 +14,6 @@ import com.karson.common.config.rabbitmq.RabbitConfig;
 import com.karson.common.config.redis.RedisConfig;
 import com.karson.common.constants.BusinessConstants;
 import com.karson.common.constants.Constants;
-import com.karson.common.dto.rabbitmq.StatisticMessageDTO;
 import com.karson.common.dto.rabbitmq.TagStatusMessageDTO;
 import com.karson.common.exception.AsmrException;
 import com.karson.common.model.*;
@@ -38,6 +37,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * @author ZKS
+ */
 @Service
 public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> implements TagInfoService {
     @Autowired
@@ -91,13 +93,13 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
 
         if (likesObj == null || disLikesObj == null) {
             // 说明缓存没命中，从数据库查询
-            LambdaQueryWrapper<ActionCounts> actionCountWrapper = new LambdaQueryWrapper<>();
-            actionCountWrapper.eq(ActionCounts::getMessageId,albumId);
-            actionCountWrapper.eq(ActionCounts::getBusinessId,tagId);
-            ActionCounts dbCounts = actionCountsService.getOne(actionCountWrapper);
-            if (dbCounts != null) {
-                likes = dbCounts.getLikeCount();
-                disLikes = dbCounts.getDislikeCount();
+            LambdaQueryWrapper<ArAlbumTag> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(ArAlbumTag::getAlbumId, albumId);
+            queryWrapper.eq(ArAlbumTag::getTagId, tagId);
+            ArAlbumTag albumTag = albumTagsService.getOne(queryWrapper);
+            if (albumTag != null) {
+                likes = albumTag.getAgreeCount();
+                disLikes = albumTag.getDisagreeCount();
                 if (likesObj == null){
                     redisUtil.hmSet(key,hashLikeKey,likes);
                 }else {
@@ -128,16 +130,52 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
     @Override
     public void changeTagStat(Integer albumId, Integer tagId, String type) {
         // 改变标签点赞状态
-        UserActionRequest userActionRequest = new UserActionRequest();
-        if (Objects.equals(type, Constants.ACTION_GREAT)) {
-            userActionRequest.setActionType(Constants.ACTION_GREAT);
-        } else {
-            userActionRequest.setActionType(Constants.ACTION_LESS);
+        LambdaQueryWrapper<ArAlbumTag> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(ArAlbumTag::getAlbumId,albumId);
+        queryWrapper.eq(ArAlbumTag::getTagId,tagId);
+        ArAlbumTag albumTag = albumTagsService.getOne(queryWrapper);
+        if (albumTag == null) {
+            throw new AsmrException("找不到该标签");
         }
-        userActionRequest.setBusinessId(tagId);
-        userActionRequest.setMessageId(albumId);
-        userActionRequest.setType(BusinessConstants.BUSINESS_TAG);
-        userActionService.recordUserAction(userActionRequest);
+        String key = RedisConfig.COUNT_KEY + BusinessConstants.BUSINESS_TAG +":" + tagId + ":" + albumId;
+        String userSetKey;
+        String actionHashKey;
+        String oppositeSetKey = null;
+        String oppositeHashKey = null;
+        int userId = StpUtil.getLoginIdAsInt();
+        switch (type) {
+            case Constants.ACTION_GREAT -> {
+                actionHashKey = RedisConfig.HASH_LIKE_KEY;
+                userSetKey = RedisConfig.ALBUM_USER_LIKE;
+                oppositeHashKey = RedisConfig.HASH_DISLIKE_KEY;
+                oppositeSetKey = RedisConfig.ALBUM_USER_DISLIKE;
+            }
+            case Constants.ACTION_LESS -> {
+                actionHashKey = RedisConfig.HASH_DISLIKE_KEY;
+                userSetKey = RedisConfig.ALBUM_USER_DISLIKE;
+                oppositeHashKey = RedisConfig.HASH_LIKE_KEY;
+                oppositeSetKey = RedisConfig.ALBUM_USER_LIKE;
+            }
+            default -> {
+                return; // 未知操作类型直接返回
+            }
+        }
+        boolean hasAction = redisUtil.sIsMember(userSetKey + userId, tagId + ":" + albumId);
+        boolean hasOpposite = redisUtil.sIsMember(oppositeSetKey + userId, tagId + ":" + albumId);
+        if (hasAction) {
+            // 已操作 -> 取消
+            redisUtil.hincrBy(key, actionHashKey, -1);
+            redisUtil.removeMember(userSetKey + userId, tagId + ":" + albumId);
+        } else {
+            // 新增操作
+            redisUtil.hincrBy(key, actionHashKey, 1);
+            redisUtil.add(userSetKey + userId, tagId + ":" + albumId);
+            // 互斥逻辑，仅点赞/点踩
+            if (hasOpposite) {
+                redisUtil.hincrBy(key, oppositeHashKey, -1);
+                redisUtil.removeMember(oppositeSetKey + userId, tagId + ":" + albumId);
+            }
+        }
         TagStatusMessageDTO tagStatusMessageDTO = new TagStatusMessageDTO();
         tagStatusMessageDTO.setTagId(tagId);
         tagStatusMessageDTO.setAlbumId(albumId);

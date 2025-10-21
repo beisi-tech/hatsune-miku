@@ -17,7 +17,6 @@ public class PlayStatisticService extends AbstractStatisticService{
     protected void flushToDatabase(StaticMessage key, long count) {
         actionCountsMapper.incrementPlayCount(
                 key.getMessageId(),
-                key.getBusinessId(),
                 count,
                 key.getType()
         );

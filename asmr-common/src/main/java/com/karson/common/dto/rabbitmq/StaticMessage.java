@@ -7,9 +7,7 @@ import lombok.Data;
 @AllArgsConstructor
 public class StaticMessage {
 
-    private Integer MessageId;
-
-    private Integer BusinessId;
+    private Integer messageId;
 
     private String type;
 }

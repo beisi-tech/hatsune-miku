@@ -96,6 +96,11 @@ public class RabbitConfig {
         //队列持久
         return new Queue(QUEUE_USER_MODEL, true);
     }
+    @Bean
+    public Queue queueTagStatus() {
+        //队列持久
+        return new Queue(QUEUE_TAG_STATUS, true);
+    }
 
     /**
      * 队列绑定交换机
@@ -109,6 +114,10 @@ public class RabbitConfig {
     @Bean
     public Binding bindingB(){
         return BindingBuilder.bind(queueUserModel()).to(defaultExchange()).with(RabbitConfig.ROUTING_KEY_MODEL);
+    }
+    @Bean
+    public Binding bindingC(){
+        return BindingBuilder.bind(queueTagStatus()).to(defaultExchange()).with(RabbitConfig.ROUTING_TAG_STATUS);
     }
 
     //配置fanout_exchange

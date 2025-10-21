@@ -12,7 +12,7 @@
         from ar_tag_info
     </select>
     <select id="getTagByAlbumId" resultType="com.karson.common.vo.TagVo">
-        select id,
+        select ati.id,
                name
         from ar_tag_info ati
         left join ar_album_tags aat on ati.id = aat.tag_id

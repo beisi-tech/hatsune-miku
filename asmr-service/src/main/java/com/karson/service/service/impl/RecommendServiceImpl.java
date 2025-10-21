@@ -441,14 +441,11 @@ public class RecommendServiceImpl implements RecommendService {
         double total = tagTotal + authorTotal + circleTotal;
         double tagRatio = total > 0 ? tagTotal / total : 0;
         double authorRatio = total > 0 ? authorTotal / total : 0;
-        double circleRatio = total > 0 ? circleTotal / total : 0;
         String[] tagArray = initProbabilityArray(tagWeight);
         String[] authorArray = initProbabilityArray(authorWeight);
         String[] circleArray = initProbabilityArray(circleWeight);
         // 拉取一次的总召回数
         int totalRecall = 10;
-
-
         // 按比例添加各维度数组
         int tagCount = (int) (totalRecall * tagRatio);
         int authorCount = (int) (totalRecall * authorRatio);
