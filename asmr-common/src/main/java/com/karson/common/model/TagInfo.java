@@ -10,6 +10,9 @@ import com.karson.common.enums.TagType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+/**
+ * @author ZKS
+ */
 @Data
 @TableName("ar_tag_info")
 public class TagInfo {

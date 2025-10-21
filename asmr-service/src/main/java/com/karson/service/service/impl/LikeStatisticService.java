@@ -27,7 +27,6 @@ public class LikeStatisticService extends AbstractStatisticService {
     protected void flushToDatabase(StaticMessage key, long count) {
         actionCountsMapper.incrementLikeCount(
                 key.getMessageId(),
-                key.getBusinessId(),
                 count,
                 key.getType()
         );

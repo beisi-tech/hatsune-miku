@@ -4,22 +4,18 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.karson.common.config.redis.RedisConfig;
+import com.karson.common.constants.BusinessConstants;
 import com.karson.common.constants.Constants;
 import com.karson.common.dto.rabbitmq.TagStatusMessageDTO;
-import com.karson.common.model.ActionCounts;
+import com.karson.common.exception.AsmrException;
 import com.karson.common.model.ArAlbumTag;
-import com.karson.common.response.AlbumResponse;
-import com.karson.service.dao.AlbumInfoMapper;
-import com.karson.service.service.ActionCountsService;
-import com.karson.service.service.AlbumInfoService;
+import com.karson.common.util.RedisUtil;
 import com.karson.service.service.AlbumTagsService;
 import com.karson.service.dao.AlbumTagsMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Stream;
 
 /**
 * @author ZKS
@@ -29,49 +25,50 @@ import java.util.stream.Stream;
 @Service
 public class AlbumTagsServiceImpl extends ServiceImpl<AlbumTagsMapper, ArAlbumTag>
     implements AlbumTagsService{
-    @Autowired
-    private ActionCountsService actionCountsService;
+
     @Autowired
     private AlbumTagsMapper albumTagsMapper;
     @Autowired
-    private AlbumInfoMapper albumInfoMapper;
+    private RedisUtil redisUtil;
     @Override
     public void flushTagStatus(TagStatusMessageDTO message) {
-        LambdaQueryWrapper<ArAlbumTag> albumTagQueryWrapper = new LambdaQueryWrapper<>();
-        albumTagQueryWrapper.eq(ArAlbumTag::getTagId,message.getTagId())
-                .eq(ArAlbumTag::getAlbumId,message.getAlbumId());
-        ArAlbumTag albumTag = super.getOne(albumTagQueryWrapper);
-        if (albumTag.getStatus().equals(Constants.TAG_LOW_ORIGINALITY)){
-            // 如果为低原度
-            LambdaQueryWrapper<ActionCounts> tagStatQueryWrapper = new LambdaQueryWrapper<>();
-            tagStatQueryWrapper.eq(ActionCounts::getBusinessId,message.getTagId())
-                    .eq(ActionCounts::getMessageId,message.getAlbumId());
-            long count = actionCountsService.count(tagStatQueryWrapper);
-            if (count <= 0){
-                return;
-            }
-            ActionCounts actionCounts = actionCountsService.getOne(tagStatQueryWrapper);
+        String key = RedisConfig.COUNT_KEY + BusinessConstants.BUSINESS_TAG + ":" + message.getTagId() + ":" + message.getAlbumId();
+        Integer likeCount = (Integer) redisUtil.hmGet(key, RedisConfig.HASH_LIKE_KEY);
+        Integer dislikeCount = (Integer) redisUtil.hmGet(key, RedisConfig.HASH_DISLIKE_KEY);
 
-            // 最低总票数
-            final int THRESHOLD = 20;
-            // 总票数
-            int totalVotes = actionCounts.getLikeCount() + actionCounts.getDislikeCount();
-
-            // 判断是否超过阈值.
-            if (totalVotes >= THRESHOLD) {
-                // 计算占比
-                double likeRatio = (double) actionCounts.getLikeCount() / totalVotes;
-                double disLikeRatio = (double) actionCounts.getDislikeCount() / totalVotes;
-                // 取占比最大的
-                if (likeRatio >= 0.7) {
-                    // 点赞超过70%，刷新状态为“保留”
-                    updateTagStatus(message.getAlbumId(), message.getTagId(), Constants.TAG_NORMAL);
-                } else if (disLikeRatio >= 0.7) {
-                    // 点踩超过70%，刷新状态为“剔除”
-                    updateTagStatus(message.getAlbumId(),message.getTagId(),Constants.TAG_REJECT);
-                }
-            }
+        if (likeCount == null) {
+            likeCount = 0;
         }
+        if (dislikeCount == null) {
+            dislikeCount = 0;
+        }
+        int score = likeCount - dislikeCount;
+
+        LambdaUpdateWrapper<ArAlbumTag> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(ArAlbumTag::getAlbumId, message.getAlbumId())
+                .eq(ArAlbumTag::getTagId, message.getTagId());
+        ArAlbumTag arAlbumTag = albumTagsMapper.selectOne(wrapper);
+        // 写数据库
+        if (arAlbumTag == null) {
+            throw new AsmrException("找不到该标签");
+        }
+        arAlbumTag.setAgreeCount(likeCount);
+        arAlbumTag.setDisagreeCount(dislikeCount);
+        arAlbumTag.setVoteScore(score);
+        // 根据你的规则更新状态
+        String newStatus;
+        if (!arAlbumTag.getIsDefault()){
+            // 只有投票中的标签才需要进来计算状态
+            if (score >= 10) {
+                newStatus = Constants.TAG_NORMAL;
+            } else if (score <= -10) {
+                newStatus = Constants.TAG_REJECT;
+            } else {
+                newStatus = Constants.TAG_LOW_ORIGINALITY;
+            }
+            arAlbumTag.setStatus(newStatus);
+        }
+        update(arAlbumTag, wrapper);
     }
 
     @Override

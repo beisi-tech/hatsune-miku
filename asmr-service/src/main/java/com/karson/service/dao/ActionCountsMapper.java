@@ -11,15 +11,15 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 */
 public interface ActionCountsMapper extends BaseMapper<ActionCounts> {
 
-    void incrementLikeCount(Integer messageId, Integer businessId, Long value, String type);
+    void incrementLikeCount(Integer messageId, Long value, String type);
 
-    void incrementDisLikeCount(Integer messageId, Integer businessId, Long value, String type);
+    void incrementDisLikeCount(Integer messageId, Long value, String type);
 
-    void incrementFavCount(Integer messageId, Integer businessId, Long value, String type);
+    void incrementFavCount(Integer messageId, Long value, String type);
 
-    void incrementPvCount(Integer messageId, Integer businessId, Long value, String type);
+    void incrementPvCount(Integer messageId, Long value, String type);
 
-    void incrementPlayCount(Integer messageId, Integer businessId, Long value, String type);
+    void incrementPlayCount(Integer messageId, Long value, String type);
 
 }
 

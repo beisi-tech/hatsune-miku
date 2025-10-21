@@ -16,7 +16,7 @@ public interface UserActionService extends IService<UserAction> {
 
     void recordUserAction(UserActionRequest userAction);
 
-    ActionStatusVo getActionStatus(Integer albumId, String type, Integer businessId);
+    ActionStatusVo getActionStatus(Integer albumId, String type);
 
     void reportProgress(Integer trackId, Integer currentTime, Integer duration);
 

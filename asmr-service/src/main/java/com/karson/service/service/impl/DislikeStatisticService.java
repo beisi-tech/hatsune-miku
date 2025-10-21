@@ -28,7 +28,6 @@ public class DislikeStatisticService extends AbstractStatisticService {
     protected void flushToDatabase(StaticMessage key, long count) {
         actionCountsMapper.incrementDisLikeCount(
                 key.getMessageId(),
-                key.getBusinessId(),
                 count,
                 key.getType()
         );

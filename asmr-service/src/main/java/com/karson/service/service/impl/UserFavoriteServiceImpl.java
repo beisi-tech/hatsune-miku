@@ -125,7 +125,6 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
         userActionRequest.setType(BusinessConstants.BUSINESS_ALBUM);
         // 业务id = 实体 id 就说明操作的就是这个实体
         userActionRequest.setMessageId(request.getMessageId());
-        userActionRequest.setBusinessId(request.getMessageId());
         // 请求的 folderIds为空删除状态信息，缓存数量
         if (request.getFolderIds() == null || request.getFolderIds().isEmpty()){
             if (redisUtil.exists(redisKey)) {

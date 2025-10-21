@@ -18,7 +18,6 @@ public class PvStatisticService extends AbstractStatisticService {
     protected void flushToDatabase(StaticMessage key, long count) {
         actionCountsMapper.incrementPvCount(
                 key.getMessageId(),
-                key.getBusinessId(),
                 count,
                 key.getType()
         );

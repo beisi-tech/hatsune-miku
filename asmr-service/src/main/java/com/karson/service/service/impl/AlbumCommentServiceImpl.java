@@ -106,8 +106,8 @@ public class AlbumCommentServiceImpl extends ServiceImpl<AlbumCommentMapper, Alb
 
         page.setSessionId(RandomUtil.randomNumbers(4));
         // 设置用户状态
-        getUserAction(albumId, responsePage);
-        getUserAction(albumId, topReplyList);
+        getUserAction(responsePage);
+        getUserAction(topReplyList);
         // 查询总数
         LambdaQueryWrapper<AlbumComment> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(AlbumComment::getMessageId, albumId);
@@ -124,14 +124,14 @@ public class AlbumCommentServiceImpl extends ServiceImpl<AlbumCommentMapper, Alb
         return repliesResponse;
     }
 
-    private void getUserAction(Integer albumId, List<CommentResponse> replies) {
+    private void getUserAction(List<CommentResponse> replies) {
         replies.forEach(commentResponse -> {
-            ActionStatusVo actionStatus = actionService.getActionStatus(albumId, BusinessConstants.BUSINESS_COMMENT, commentResponse.getId());
+            ActionStatusVo actionStatus = actionService.getActionStatus(commentResponse.getId(),BusinessConstants.BUSINESS_COMMENT);
             commentResponse.setUserActions(actionStatus);
             if (commentResponse.getReplies() != null && !commentResponse.getReplies().isEmpty()) {
                 List<CommentResponse> replyList = commentResponse.getReplies();
                 replyList.forEach(reply -> {
-                    reply.setUserActions(actionService.getActionStatus(albumId, BusinessConstants.BUSINESS_COMMENT, commentResponse.getId()));
+                    reply.setUserActions(actionService.getActionStatus(commentResponse.getId(), BusinessConstants.BUSINESS_COMMENT));
                 });
             }
         });
@@ -167,7 +167,7 @@ public class AlbumCommentServiceImpl extends ServiceImpl<AlbumCommentMapper, Alb
         subCommentList.getRecords().forEach(commentResponse -> {
             String timeAgo = DateUtil.timeAgo(commentResponse.getCreateTime());
             commentResponse.setTimeDesc(timeAgo);
-            ActionStatusVo actionStatus = actionService.getActionStatus(albumId, BusinessConstants.BUSINESS_COMMENT, commentResponse.getId());
+            ActionStatusVo actionStatus = actionService.getActionStatus(commentResponse.getId(), BusinessConstants.BUSINESS_COMMENT);
             commentResponse.setUserActions(actionStatus);
         });
         return subCommentList;
@@ -206,7 +206,7 @@ public class AlbumCommentServiceImpl extends ServiceImpl<AlbumCommentMapper, Alb
         UserResponse info = userService.getInfo(uid);
         MemberVo memberVo = BeanUtil.copyProperties(info, MemberVo.class);
         commentResponse.setMember(memberVo);
-        ActionStatusVo actionStatus = actionService.getActionStatus(albumComment.getMessageId(), BusinessConstants.BUSINESS_COMMENT, commentResponse.getId());
+        ActionStatusVo actionStatus = actionService.getActionStatus(commentResponse.getId(), BusinessConstants.BUSINESS_COMMENT);
         commentResponse.setUserActions(actionStatus);
         commentResponse.setCreateTime(new Date());
         commentResponse.setTimeDesc("刚刚");

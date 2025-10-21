@@ -27,8 +27,6 @@ import com.karson.service.service.ActionCountsService;
 import com.karson.service.service.TrackInfoService;
 import com.karson.service.service.UserActionService;
 import com.karson.service.dao.UserActionMapper;
-import com.karson.service.service.UserEntityWeightService;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -61,8 +59,7 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
 
     @Override
     public void recordUserAction(UserActionRequest userAction) {
-        String redisKey = RedisConfig.COUNT_KEY + userAction.getType() + ":"
-                + userAction.getBusinessId() + ":" + userAction.getMessageId();
+        String redisKey = RedisConfig.COUNT_KEY + userAction.getType() + ":" + userAction.getMessageId();
 
         String actionType = userAction.getActionType();
         String userSetKey;
@@ -102,11 +99,10 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
                 return; // 未知操作类型直接返回
             }
         }
-        boolean hasAction = redisUtil.sIsMember(userSetKey + userId, redisKey);
-        boolean hasOpposite = redisUtil.sIsMember(oppositeSetKey + userId, redisKey);
+        boolean hasAction = redisUtil.sIsMember(userSetKey + userId, userAction.getMessageId());
+        boolean hasOpposite = redisUtil.sIsMember(oppositeSetKey + userId, userAction.getMessageId());
         // 构建消息对象
         StatisticMessageDTO dto = new StatisticMessageDTO();
-        dto.setBusinessId(userAction.getBusinessId());
         dto.setMessageId(userAction.getMessageId());
         dto.setEntityType(userAction.getType());
 
@@ -114,7 +110,7 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
         if (hasAction) {
             // 已操作 -> 取消
             redisUtil.hincrBy(redisKey, actionHashKey, -1);
-            redisUtil.removeMember(userSetKey + userId, redisKey);
+            redisUtil.removeMember(userSetKey + userId, userAction.getMessageId());
             dto.setType(actionHashKey);
             dto.setDelta(-1);
             msgProducer.sendMsg(RabbitConfig.ACTION_EXCHANGE,RabbitConfig.ROUTING_KEY_ACTION,JSONUtil.toJsonStr(dto));
@@ -122,7 +118,7 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
             // 新增操作
             redisUtil.hincrBy(redisKey, actionHashKey, 1);
             if (userSetKey != null) {
-                redisUtil.add(userSetKey + userId, redisKey);
+                redisUtil.add(userSetKey + userId, userAction.getMessageId());
             }
             dto.setType(actionHashKey);
             dto.setDelta(1);
@@ -130,7 +126,7 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
             // 互斥逻辑，仅点赞/点踩
             if (hasOpposite) {
                 redisUtil.hincrBy(redisKey, oppositeHashKey, -1);
-                redisUtil.removeMember(oppositeSetKey + userId, redisKey);
+                redisUtil.removeMember(oppositeSetKey + userId, userAction.getMessageId());
                 dto.setType(oppositeHashKey);
                 dto.setDelta(-1);
                 msgProducer.sendMsg(RabbitConfig.ACTION_EXCHANGE,RabbitConfig.ROUTING_KEY_ACTION,JSONUtil.toJsonStr(dto));
@@ -179,13 +175,14 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
         return userActionRequest.getActionType().equals(Constants.ACTION_PLAY) || userActionRequest.getActionType().equals(Constants.ACTION_CLICK);
     }
     @Override
-    public ActionStatusVo getActionStatus(Integer albumId, String type, Integer businessId) {
+    public ActionStatusVo getActionStatus(Integer albumId, String type) {
         String userLikeKey = RedisConfig.ALBUM_USER_LIKE;
         String userDislikeKey = RedisConfig.ALBUM_USER_DISLIKE;
         String userFavKey = RedisConfig.ALBUM_USER_FAV;
 
         // 计数 key
-        String key = RedisConfig.COUNT_KEY + type + ":" + businessId + ":" + albumId;
+        String key = RedisConfig.COUNT_KEY + type + ":" + albumId;
+
         Object loginId = StpUtil.getLoginId();
 
         // 用户行为判断
