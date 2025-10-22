@@ -186,9 +186,9 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
         Object loginId = StpUtil.getLoginId();
 
         // 用户行为判断
-        boolean alreadyLikeExists = redisUtil.sIsMember(userLikeKey + loginId, key);
-        boolean alreadyDislikeExists = redisUtil.sIsMember(userDislikeKey + loginId, key);
-        boolean alreadyFavExists = redisUtil.sIsMember(userFavKey + loginId, key);
+        boolean alreadyLikeExists = redisUtil.sIsMember(userLikeKey + loginId, albumId);
+        boolean alreadyDislikeExists = redisUtil.sIsMember(userDislikeKey + loginId, albumId);
+        boolean alreadyFavExists = redisUtil.sIsMember(userFavKey + loginId, albumId);
 
         // Hash 字段
         String hashLikeKey = RedisConfig.HASH_LIKE_KEY;
@@ -219,7 +219,6 @@ public class UserActionServiceImpl extends ServiceImpl<UserActionMapper, UserAct
         // 如果 Redis 没有数据（说明缓存未命中），去 DB 查
         if ((likesObj == null && disLikesObj == null && favObj == null)) {
             LambdaQueryWrapper<ActionCounts> wrapper = new LambdaQueryWrapper<>();
-            wrapper.eq(ActionCounts::getBusinessId, albumId);
             wrapper.eq(ActionCounts::getMessageId, albumId);
             wrapper.eq(ActionCounts::getType, type);
             ActionCounts actionCounts = actionCountsService.getOne(wrapper);

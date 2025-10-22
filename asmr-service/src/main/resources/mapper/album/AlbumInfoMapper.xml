@@ -36,7 +36,7 @@
         aai.created_at,
         aai.circle_id
         FROM ar_album_info aai
-        left join ar_action_counts aac on aai.id = aac.message_id and aai.id = aac.business_id
+        left join ar_action_counts aac on aai.id = aac.message_id
         <where>
             aai.is_deleted = 0
             <if test="albumSearchRequest.keyword != null and albumSearchRequest.keyword != ''">

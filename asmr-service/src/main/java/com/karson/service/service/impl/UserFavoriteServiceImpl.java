@@ -104,9 +104,7 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
     @Override
     public void addFavorite(FavoriteRecordRequest request) {
         int uid = StpUtil.getLoginIdAsInt();
-        String redisKey = RedisConfig.COUNT_KEY + BusinessConstants.BUSINESS_ALBUM + ":"
-                + request.getMessageId() + ":" + request.getMessageId();
-        String actionHashKey = RedisConfig.HASH_FAV_KEY;
+        String redisKey = RedisConfig.COUNT_KEY + BusinessConstants.BUSINESS_ALBUM + ":" + request.getMessageId();
         // 查出数据库已有的收藏
         LambdaQueryWrapper<UserFavoriteRecord> userFavoriteRecordWrapper = new LambdaQueryWrapper<>();
         userFavoriteRecordWrapper.eq(UserFavoriteRecord::getMessageId, request.getMessageId());
@@ -167,7 +165,7 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
         });
         // 如果随便某一个收藏夹中有这个实体的记录就证明已经收藏
         if (request.getFolderIds() != null && !request.getFolderIds().isEmpty()){
-            if (!redisUtil.sIsMember(userFavKey+ uid,redisKey)){
+            if (!redisUtil.sIsMember(userFavKey+ uid,request.getMessageId())){
                 userActionService.recordUserAction(userActionRequest);
             }
         }

@@ -120,8 +120,9 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
         tagResponse.setTagLess(disLikes);
         // 判断是否点赞或踩
         Object userId = StpUtil.getLoginId();
-        boolean liked = redisUtil.sIsMember(RedisConfig.ALBUM_USER_LIKE + userId, key);
-        boolean disLiked = redisUtil.sIsMember(RedisConfig.ALBUM_USER_DISLIKE + userId, key);
+        String v = tagId + ":" + albumId;
+        boolean liked = redisUtil.sIsMember(RedisConfig.ALBUM_USER_LIKE + userId,v);
+        boolean disLiked = redisUtil.sIsMember(RedisConfig.ALBUM_USER_DISLIKE + userId, v);
         tagResponse.setIsLike(liked);
         tagResponse.setIsDisLike(disLiked);
         return tagResponse;
@@ -206,6 +207,7 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
         ArAlbumTag arAlbumTag = new ArAlbumTag();
         arAlbumTag.setAlbumId(albumId);
         arAlbumTag.setTagId(tagId);
+        arAlbumTag.setIsDefault(false);
         arAlbumTag.setStatus(Constants.TAG_LOW_ORIGINALITY);
         return albumTagsService.save(arAlbumTag);
     }
@@ -245,15 +247,6 @@ public class TagInfoServiceImpl extends ServiceImpl<TagInfoMapper, TagInfo> impl
             // 这个方法如果出错会抛异常
             albumTagsService.remove(arAlbumTagQueryWrapper);
         }
-        // 删除所有与该标签有关的数据
-        LambdaQueryWrapper<ActionCounts> actionCountsLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        actionCountsLambdaQueryWrapper.eq(ActionCounts::getBusinessId, id);
-        long tagFlag = actionCountsService.count(actionCountsLambdaQueryWrapper);
-        if (tagFlag > 0) {
-            actionCountsService.remove(actionCountsLambdaQueryWrapper);
-        }
-        // 最后删除主表数据
-        // 这个方法如果出错会抛异常
         return super.removeById(id);
     }
 

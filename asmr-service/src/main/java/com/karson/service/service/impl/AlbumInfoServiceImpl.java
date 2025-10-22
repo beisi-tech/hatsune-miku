@@ -87,7 +87,6 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         albumCount.setType(BusinessConstants.BUSINESS_ALBUM);
         albumCount.setMessageId(albumRequest.getId());
         // 设置业务ID
-        albumCount.setBusinessId(albumRequest.getId());
         albumCount.setFavoriteCount(0);
         albumCount.setDislikeCount(0);
         albumCount.setLikeCount(0);
@@ -200,7 +199,6 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
             // 该专辑已有标签 ， 默认用户点赞
             LambdaUpdateWrapper<ActionCounts> actionUpdateWrapper = new LambdaUpdateWrapper<>();
             actionUpdateWrapper.eq(ActionCounts::getMessageId,albumId);
-            actionUpdateWrapper.eq(ActionCounts::getBusinessId,tagId);
             actionUpdateWrapper.setSql("like_count = like_count + 1");
             return actionCountsService.update(actionUpdateWrapper);
         }
@@ -215,15 +213,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         }
         //数量 + 1
         tagInfoService.operationWorkCount(tagId,1,Constants.WORK_COUNT_ADD);
-        // 初始化用户对标签的行为
-        ActionCounts actionCounts = new ActionCounts();
-        actionCounts.setMessageId(albumId);
-        // 设置业务ID
-        actionCounts.setBusinessId(tagId);
-        actionCounts.setDislikeCount(0);
-        actionCounts.setLikeCount(0);
-        actionCounts.setFavoriteCount(0);
-        return actionCountsService.save(actionCounts);
+        return true;
     }
 
     @Override

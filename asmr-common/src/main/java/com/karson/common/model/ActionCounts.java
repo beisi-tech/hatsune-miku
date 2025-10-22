@@ -20,11 +20,6 @@ public class ActionCounts implements Serializable {
     @TableId(value = "id", type = IdType.AUTO)
     private Integer id;
     /**
-     * 业务ID，用于区分不同业务下的子业务场景
-     */
-    @TableField("business_id")
-    private Integer businessId;
-    /**
      * 实体id，用于区分不同业务场景
      */
     @TableField("message_id")
