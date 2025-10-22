@@ -44,17 +44,17 @@ JDK 17  + Spring Boot + MyBatis-plus + Mysql + Redis + RabbitMq + minio
 
 ### 项目功能
 
-![输入图片说明](assert/image-20251020172512442.png)
+![image-20251020172512442](assert/image-20251020172512442.png)
 
 ### <font style="color:#404040;">个性化推荐列表流程</font>
 
 #### 用户拉取推荐列表流程
-![输入图片说明](assert/Snipaste_2025-10-20_20-59-27.png)
+![Snipaste_2025-10-20_20-59-27](assert/Snipaste_2025-10-20_20-59-27.png)
 #### 推荐列表拉取流程
-![输入图片说明](assert/Snipaste_2025-10-20_21-00-24.png)
+![Snipaste_2025-10-20_21-00-24](assert/Snipaste_2025-10-20_21-00-24.png)
 ### 热门推荐流程
 #### 热门列表推荐定时任务拉取流程
-![image-20251021133521266](assert\image-20251021133521266.png)
+![输入图片说明](assert/image-20251021133521266.png)
 
 ### 评论区站内内容分享
 
@@ -66,13 +66,13 @@ JDK 17  + Spring Boot + MyBatis-plus + Mysql + Redis + RabbitMq + minio
 
 ### 自定义标签投票流程
 
-![image-20251021142559498](\assert\image-20251021142559498.png)
+![输入图片说明](assert/Screenshot_20251021142459.png)
 
 ### 个性化随机推荐流程
 
 #### 个性化随机推荐结果拉取
 
-![](assert\Screenshot_20251021165433.png)
+![输入图片说明](assert/Screenshot_20251021165433.png)
 
 > 注：概率数组抽取出来结果为： 
 >
@@ -100,8 +100,6 @@ JDK 17  + Spring Boot + MyBatis-plus + Mysql + Redis + RabbitMq + minio
 ![输入图片说明](assert/1760951185003-ab382c70-25b6-425c-95e2-6124ed62fe82.gif)
 
 个性化随机推荐效果演示
-
-
 
 ![输入图片说明](assert/1760950555500-e5dfc32f-a918-4595-b28c-cd12a61f67e1.png)
 
