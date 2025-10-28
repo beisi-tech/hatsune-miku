@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.crypto.SecureUtil;
+import com.karson.common.dto.FileItemDTO;
 import com.karson.common.model.StorageConfig;
 import com.karson.common.model.UploadFile;
 import com.karson.common.request.CreateMultipartUpload;
@@ -24,12 +25,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -151,5 +154,14 @@ public class UploadController {
             IStorageService storageService = storageServiceFactory.getStorageService(storageType);
             return CommonResult.success(storageService.uploadFile(file, md5, objectName,login));
         }
+    }
+    @Operation(summary = "文件列表提交解析")
+    @PostMapping("/uploadFileList/{albumId}")
+    public CommonResult<String> uploadFileList(@RequestBody @Validated List<FileItemDTO> uploadFileList,@PathVariable Integer albumId) {
+        if (uploadFileList == null || uploadFileList.isEmpty()) {
+            return CommonResult.failed();
+        }
+        uploadService.groupedFiles(uploadFileList,albumId);
+        return CommonResult.success();
     }
 }

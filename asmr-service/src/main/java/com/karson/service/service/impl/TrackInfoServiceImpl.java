@@ -70,45 +70,46 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
     @Override
     public Boolean uploadFile(HttpServletRequest request, MultipartFile file, String folder, Integer fileType, Integer trackId) throws IOException {
-        TrackInfo trackInfo = super.getById(trackId);
-        if (trackInfo == null) {
-            throw new AsmrException("查无改乐曲，请勿上传附件");
-        }
-        String filename = file.getOriginalFilename();
-        //判断是否登录
-        boolean login = StpUtil.isLogin();
-        String md5 = SecureUtil.md5(file.getInputStream());
-        synchronized (md5.intern()) {
-            String dateFormat = DateUtil.format(new Date(), DatePattern.PURE_DATE_PATTERN);
-            assert filename != null;
-            String objectName = (folder == null ? "default" : folder) + "/" +
-                    dateFormat + "/" + md5 + "." + FileTypeUtil.getFileSuffix(filename);
-            String storageType = AsmrUtil.getStorageTypeFromRequest(request);
-            IStorageService storageService = storageServiceFactory.getStorageService(storageType);
-            FileRecordDTO fileRecordDTO = storageService.uploadFile(file, md5, objectName, login);
-            boolean isAudio = FileTypeUtil.bAudioFileType(filename);
-            if (isAudio) {
-                TrackRate trackRate = new TrackRate();
-                trackRate.setTrackId(trackId);
-                trackRate.setMediaSize(file.getSize());
-                trackRate.setMediaFileName(filename);
-                trackRate.setMediaType(file.getContentType());
-                trackRate.setMediaUrl(fileRecordDTO.getAccessUrl());
-                trackRate.setMediaFileId(fileRecordDTO.getFileIdentifier());
-                trackRateService.save(trackRate);
-            }
-            boolean isSub = FileTypeUtil.bSubtitleFileType(filename);
-            if (isSub) {
-                Subtitles subtitles = new Subtitles();
-                subtitles.setFilePath(fileRecordDTO.getAccessUrl());
-                subtitles.setFileFormat(file.getContentType());
-                subtitles.setFileName(file.getOriginalFilename());
-                subtitles.setTrackId(trackId);
-                subtitles.setAlbumId(trackInfo.getAlbumId());
-                subtitlesService.save(subtitles);
-            }
-            return true;
-        }
+//        TrackInfo trackInfo = super.getById(trackId);
+//        if (trackInfo == null) {
+//            throw new AsmrException("查无改乐曲，请勿上传附件");
+//        }
+//        String filename = file.getOriginalFilename();
+//        //判断是否登录
+//        boolean login = StpUtil.isLogin();
+//        String md5 = SecureUtil.md5(file.getInputStream());
+//        synchronized (md5.intern()) {
+//            String dateFormat = DateUtil.format(new Date(), DatePattern.PURE_DATE_PATTERN);
+//            assert filename != null;
+//            String objectName = (folder == null ? "default" : folder) + "/" +
+//                    dateFormat + "/" + md5 + "." + FileTypeUtil.getFileSuffix(filename);
+//            String storageType = AsmrUtil.getStorageTypeFromRequest(request);
+//            IStorageService storageService = storageServiceFactory.getStorageService(storageType);
+//            FileRecordDTO fileRecordDTO = storageService.uploadFile(file, md5, objectName, login);
+//            boolean isAudio = FileTypeUtil.bAudioFileType(filename);
+//            if (isAudio) {
+//                TrackRate trackRate = new TrackRate();
+//                trackRate.setTrackId(trackId);
+//                trackRate.setMediaSize(file.getSize());
+//                trackRate.setMediaFileName(filename);
+//                trackRate.setMediaType(file.getContentType());
+//                trackRate.setMediaUrl(fileRecordDTO.getAccessUrl());
+//                trackRate.setMediaFileId(fileRecordDTO.getFileIdentifier());
+//                trackRateService.save(trackRate);
+//            }
+//            boolean isSub = FileTypeUtil.bSubtitleFileType(filename);
+//            if (isSub) {
+//                Subtitles subtitles = new Subtitles();
+//                subtitles.setFilePath(fileRecordDTO.getAccessUrl());
+//                subtitles.setFileFormat(file.getContentType());
+//                subtitles.setFileName(file.getOriginalFilename());
+//                subtitles.setTrackId(trackId);
+//                subtitles.setAlbumId(trackInfo.getAlbumId());
+//                subtitlesService.save(subtitles);
+//            }
+//            return true;
+//        }
+        return null;
     }
 
 

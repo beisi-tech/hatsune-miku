@@ -12,6 +12,7 @@ import java.util.Date;
 
 /**
  * 声音信息
+ * @author ZKS
  * @TableName ar_track_info
  */
 @TableName(value ="ar_track_info")
@@ -51,7 +52,6 @@ public class TrackInfo implements Serializable {
      * 单曲的完播率
      */
     private BigDecimal completedViewRate;
-
     /**
      * 声音状态 0501-审核通过 0502"-审核不通过
      */

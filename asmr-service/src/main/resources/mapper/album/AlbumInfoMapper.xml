@@ -143,7 +143,14 @@
                 </foreach>
             </if>
         </where>
-        GROUP BY aai.id
+
+        <if test="ids != null and ids.size() > 0">
+            ORDER BY FIELD(aai.id,
+            <foreach collection="ids" item="id" separator=",">
+                #{id}
+            </foreach>
+            )
+        </if>
     </select>
 
     <select id="getAllAlbumInfoById" resultMap="AlbumResponseMap">

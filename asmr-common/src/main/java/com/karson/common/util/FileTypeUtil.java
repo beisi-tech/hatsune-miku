@@ -4,6 +4,7 @@ import org.springframework.http.MediaType;
 
 /**
  * 文件类型的工具类
+ * @author ZKS
  */
 public class FileTypeUtil {
 

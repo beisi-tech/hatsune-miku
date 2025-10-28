@@ -10,6 +10,9 @@ import org.springframework.boot.web.servlet.ServletComponentScan;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+/**
+ * @author ZKS
+ */
 @SpringBootApplication
 @EnableScheduling
 @ServletComponentScan

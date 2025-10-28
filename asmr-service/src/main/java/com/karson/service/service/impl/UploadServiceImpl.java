@@ -1,13 +1,32 @@
 package com.karson.service.service.impl;
 
 
+import cn.hutool.core.lang.UUID;
+import com.karson.common.dto.FileItemDTO;
+import com.karson.common.model.Subtitles;
+import com.karson.common.model.TrackInfo;
+import com.karson.common.model.TrackRate;
+import com.karson.common.response.TrackResponse;
+import com.karson.common.util.AudioUtils;
+import com.karson.common.util.FileCategoryUtil;
+import com.karson.common.util.FileTypeUtil;
+import com.karson.common.util.MediaTypeUtils;
 import com.karson.common.vo.FileAlbumResultVo;
 import com.karson.common.vo.FileResultVo;
 import com.karson.service.service.UploadService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * @author ZKS
+ */
 @Slf4j
 @Service
 public class UploadServiceImpl implements UploadService {
@@ -19,6 +38,79 @@ public class UploadServiceImpl implements UploadService {
     @Override
     public FileResultVo imageUpload(MultipartFile multipart) {
         return null;
+    }
+
+    @Override
+    public List<TrackResponse> groupedFiles(List<FileItemDTO> uploadFileList, Integer albumId) {
+        // 用 Map 来临时去重，根据 coreName 聚合 TrackResponse
+        Map<String, TrackResponse> trackInfoHashMap = new HashMap<>(uploadFileList.size());
+
+        uploadFileList.forEach(uploadFile -> {
+            try {
+                String fileUrl = uploadFile.getFileUrl();
+                // 判断是否是音频或字幕文件
+                if (MediaTypeUtils.isAudioFile(fileUrl) || MediaTypeUtils.isSubtitleFile(fileUrl)) {
+                    String coreName = uploadFile.getCoreName();
+                    TrackResponse trackResponse = trackInfoHashMap.computeIfAbsent(
+                            coreName,
+                            k -> createTrackResponse(uploadFile, albumId)
+                    );
+
+                    if (MediaTypeUtils.isAudioFile(fileUrl)) {
+                        trackResponse.setMediaDuration(AudioUtils.getAudioDuration(fileUrl));
+                        addTrackRate(trackResponse, uploadFile);
+                    } else if (MediaTypeUtils.isSubtitleFile(fileUrl)) {
+                        addSubtitle(trackResponse, uploadFile, albumId);
+                    }
+                    // 不需要重复 put，因为 computeIfAbsent 已经处理
+                } else {
+                    // 其他类型文件放入杂项中存储 TODO
+                    System.out.println("杂项文件: " + uploadFile.getFileUrl());
+                }
+            } catch (Exception e) {
+                throw new RuntimeException("处理文件失败: " + uploadFile.getFileUrl(), e);
+            }
+        });
+
+        // 返回 TrackResponse 列表
+        return new ArrayList<>(trackInfoHashMap.values());
+    }
+
+    /** 创建新的 TrackResponse */
+    private TrackResponse createTrackResponse(FileItemDTO uploadFile, Integer albumId) {
+        TrackResponse trackResponse = new TrackResponse();
+        trackResponse.setTrackTitle(uploadFile.getCoreName());
+        trackResponse.setAlbumId(albumId);
+        String uuid = UUID.randomUUID().toString().replace("-", "");
+        trackResponse.setId(uuid);
+        return trackResponse;
+    }
+
+    /** 添加 TrackRate 到 TrackResponse */
+    private void addTrackRate(TrackResponse trackResponse, FileItemDTO uploadFile) {
+        if (trackResponse.getTrackRate() == null) {
+            trackResponse.setTrackRate(new ArrayList<>());
+        }
+        TrackRate trackRate = new TrackRate();
+        trackRate.setTrackId(trackResponse.getId());
+        trackRate.setMediaUrl(uploadFile.getFileUrl());
+        trackRate.setMediaFileId(uploadFile.getFileId());
+        trackRate.setMediaType(FileTypeUtil.getFileSuffix(uploadFile.getFileName()));
+        trackResponse.getTrackRate().add(trackRate);
+    }
+
+    /** 添加 Subtitles 到 TrackResponse */
+    private void addSubtitle(TrackResponse trackResponse, FileItemDTO uploadFile, Integer albumId) {
+        if (trackResponse.getSubtitles() == null) {
+            trackResponse.setSubtitles(new ArrayList<>());
+        }
+        Subtitles subtitles = new Subtitles();
+        subtitles.setAlbumId(albumId);
+        subtitles.setFilePath(uploadFile.getFileUrl());
+        subtitles.setFileFormat(FileTypeUtil.getFileSuffix(uploadFile.getFileName()));
+        subtitles.setFileName(uploadFile.getFileName());
+        subtitles.setTrackId(trackResponse.getId());
+        trackResponse.getSubtitles().add(subtitles);
     }
 
 //    @Autowired

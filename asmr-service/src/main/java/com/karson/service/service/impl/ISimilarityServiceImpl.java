@@ -28,6 +28,9 @@ import java.util.stream.Collectors;
 
 import static com.karson.common.enums.FileCategory.detect;
 
+/**
+ * @author ZKS
+ */
 @Service
 public class ISimilarityServiceImpl implements ISimilarityService {
     @Autowired
@@ -40,55 +43,56 @@ public class ISimilarityServiceImpl implements ISimilarityService {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean uploadExplain(Integer albumId, List<FileRequest> files) throws Exception {
-        // 通过专辑id查找歌曲
-        LambdaQueryWrapper<TrackInfo> trackQueryWrapper = new LambdaQueryWrapper<>();
-        trackQueryWrapper.eq(TrackInfo::getAlbumId, albumId);
-        List<TrackInfo> trackInfoList = trackInfoService.list(trackQueryWrapper);
-        Map<TrackInfo, List<FileRequest>> trackMap = trackInfoList.stream()
-                .collect(Collectors.toMap(
-                        trackInfo -> trackInfo,
-                        trackInfo -> new ArrayList<>(),
-                        (list1, list2) -> list1  // 如果歌曲名重复，保留第一个
-                ));
-        Map<TrackInfo, List<FileRequest>> trackInfoListMap = aggregateMultiRound(trackMap, files, 0.85, 0.5, 0.2);
-        List<TrackRate> trackRates = new ArrayList<>();
-        List<Subtitles> subTitleList = new ArrayList<>();
-        trackInfoListMap.forEach((track, fileList) -> {
-            fileList.forEach(file -> {
-                FileCategory category = detect(file);
-                switch (category) {
-                    case AUDIO:
-                        System.out.println("音频文件: " + file.getFileName());
-                        TrackRate trackRate = new TrackRate();
-                        trackRate.setTrackId(track.getId());
-                        trackRate.setMediaFileName(file.getFileName());
-                        trackRate.setMediaUrl(file.getFileUrl());
-                        trackRate.setMediaSize(file.getFileSize());
-                        trackRate.setMediaType(file.getFileType());
-                        trackRate.setMediaFileId(file.getFileId());
-                        System.out.println(track.getTrackTitle() + "音频文件: " + trackRate);
-                        trackRates.add(trackRate);
-                        break;
-                    case SUBTITLE:
-                        Subtitles subtitles = new Subtitles();
-                        subtitles.setTrackId(track.getId());
-                        subtitles.setAlbumId(albumId);
-                        subtitles.setFileFormat(file.getFileType());
-                        subtitles.setFileName(file.getFileName());
-                        subtitles.setFilePath(file.getFileUrl());
-                        subtitles.setFileSize(file.getFileSize());
-                        System.out.println(track.getTrackTitle() + "字幕文件: " + subtitles);
-                        subTitleList.add(subtitles);
-                        break;
-                    case OTHER:
-                        System.out.println("其它文件: " + file.getFileName());
-                        break;
-                }
-            });
-        });
-        trackRateService.saveBatch(trackRates);
-        subtitlesService.saveBatch(subTitleList);
-        return Boolean.TRUE;
+//        // 通过专辑id查找歌曲
+//        LambdaQueryWrapper<TrackInfo> trackQueryWrapper = new LambdaQueryWrapper<>();
+//        trackQueryWrapper.eq(TrackInfo::getAlbumId, albumId);
+//        List<TrackInfo> trackInfoList = trackInfoService.list(trackQueryWrapper);
+//        Map<TrackInfo, List<FileRequest>> trackMap = trackInfoList.stream()
+//                .collect(Collectors.toMap(
+//                        trackInfo -> trackInfo,
+//                        trackInfo -> new ArrayList<>(),
+//                        (list1, list2) -> list1  // 如果歌曲名重复，保留第一个
+//                ));
+//        Map<TrackInfo, List<FileRequest>> trackInfoListMap = aggregateMultiRound(trackMap, files, 0.85, 0.5, 0.2);
+//        List<TrackRate> trackRates = new ArrayList<>();
+//        List<Subtitles> subTitleList = new ArrayList<>();
+//        trackInfoListMap.forEach((track, fileList) -> {
+//            fileList.forEach(file -> {
+//                FileCategory category = detect(file);
+//                switch (category) {
+//                    case AUDIO:
+//                        System.out.println("音频文件: " + file.getFileName());
+//                        TrackRate trackRate = new TrackRate();
+//                        trackRate.setTrackId(track.getId());
+//                        trackRate.setMediaFileName(file.getFileName());
+//                        trackRate.setMediaUrl(file.getFileUrl());
+//                        trackRate.setMediaSize(file.getFileSize());
+//                        trackRate.setMediaType(file.getFileType());
+//                        trackRate.setMediaFileId(file.getFileId());
+//                        System.out.println(track.getTrackTitle() + "音频文件: " + trackRate);
+//                        trackRates.add(trackRate);
+//                        break;
+//                    case SUBTITLE:
+//                        Subtitles subtitles = new Subtitles();
+//                        subtitles.setTrackId(track.getId());
+//                        subtitles.setAlbumId(albumId);
+//                        subtitles.setFileFormat(file.getFileType());
+//                        subtitles.setFileName(file.getFileName());
+//                        subtitles.setFilePath(file.getFileUrl());
+//                        subtitles.setFileSize(file.getFileSize());
+//                        System.out.println(track.getTrackTitle() + "字幕文件: " + subtitles);
+//                        subTitleList.add(subtitles);
+//                        break;
+//                    case OTHER:
+//                        System.out.println("其它文件: " + file.getFileName());
+//                        break;
+//                }
+//            });
+//        });
+//        trackRateService.saveBatch(trackRates);
+//        subtitlesService.saveBatch(subTitleList);
+//        return Boolean.TRUE;
+        return null;
     }
 
     @Override

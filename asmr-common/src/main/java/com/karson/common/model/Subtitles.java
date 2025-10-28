@@ -29,7 +29,7 @@ public class Subtitles implements Serializable {
     /**
      * 关联的歌曲ID
      */
-    private Integer trackId;
+    private String trackId;
 
     /**
      * 字幕文件名（如xxx.lrc）

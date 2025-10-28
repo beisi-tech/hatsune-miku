@@ -11,6 +11,7 @@ import java.util.Date;
 
 /**
  * 
+ * @author ZKS
  * @TableName ar_track_rate
  */
 @TableName(value ="ar_track_rate")
@@ -20,7 +21,7 @@ public class TrackRate implements Serializable {
     @TableId(type = IdType.AUTO)
     private Integer id;
 
-    private Integer trackId;
+    private String trackId;
 
     private String mediaType;
 
